@@ -50,20 +50,21 @@ class PureLapsDataFieldView extends WatchUi.SimpleDataField {
                 if (info.elapsedDistance - distanceAtMark >= Properties.getValue("MinLapDistance")) {
                     if (distanceBetween(markLocation, info.currentLocation) <= Properties.getValue("MarkAccuracy")) {
                         lapCounter += 1;
-                        if (workoutStepDurationTime > 0) {
-                            workoutStepLapCounter += 1;
-                        }
+                        
                         distanceAtMark = info.elapsedDistance;
                         lastLapTime = ((info.timerTime - timeAtMark) / 1000).toNumber();
                         timeAtMark = info.timerTime;
+                        if (workoutStepDurationTime > 0) {
+                            workoutStepLapCounter += 1;
+                            if (workoutStepLapCounter > 1) {
+                                workoutStepLapsLeft = Math.ceil((workoutStepDurationTime - (info.timerTime - workoutPrevStepCompleteTime) / 1000) / lastLapTime).toNumber();
+                            }
+                        }
                     } else {
                         if (info.elapsedDistance - distanceAtMark >= Properties.getValue("MaxLapDistance")) {
                             markLocation = null;
                         }
                     }
-                }
-                if (workoutStepDurationTime > 0 && workoutStepLapCounter > 1) {
-                    workoutStepLapsLeft = Math.ceil((workoutStepDurationTime - (info.timerTime - workoutPrevStepCompleteTime) / 1000) / lastLapTime).toNumber();
                 }
             }
         }
