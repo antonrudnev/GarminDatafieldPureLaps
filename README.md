@@ -1,0 +1,103 @@
+# Pure Laps
+
+**Pure Laps** is a GPS-based Garmin Connect IQ `SimpleDataField` that automatically counts physical track or loop laps while running—completely independent of your watch's auto-lap splits or structured workout intervals.
+
+---
+
+## ✨ Key Features
+
+* **Workout-Independent Track Lap Counting:** Automatically records a GPS anchor point (`markLocation`) once GPS accuracy reaches at least `QUALITY_POOR` and increments the lap counter every time you pass back through that starting point—even while executing multi-lap or time-based structured workout steps.
+* **Haversine Proximity Detection & Guardrails:**
+  * Uses the Haversine formula (`distanceBetween`) to detect when you return within `MarkAccuracy` meters of your starting anchor.
+  * Prevents false double-triggers near the start/finish line by requiring you to travel at least `MinLapDistance` meters before a lap can register.
+  * Automatically resets the anchor point (`markLocation = null`) if you leave the track or exceed `MaxLapDistance` meters without completing a loop.
+* **Estimated Laps Remaining in Timed Workout Steps (`LapsLeft`):** During time-based structured workout steps (`WORKOUT_STEP_DURATION_TIME`), calculates how many laps remain in the current step based on your most recent lap duration (`lastLapTime`) and alternates between total laps (`lapCounter`) and remaining laps (shown as a negative number, e.g., `-3`) every 5 seconds.
+* **Optional Reset on Stop (`FieldReset`):** Choose whether the lap counter and GPS anchor reset when the activity timer stops (`onTimerStop`) or persist across stops.
+* **Broad Device Support:** Compatible with Connect IQ API `1.3.0+` across fēnix 6/7/8 and Forerunner 55 through 970.
+
+---
+
+## 📊 How It Works
+
+1. **Anchor Initialization:** When your activity starts with valid GPS signal (`currentLocationAccuracy >= Position.QUALITY_POOR`), the data field saves your current GPS coordinates as `markLocation` and records `distanceAtMark`.
+2. **Lap Validation:** Once `elapsedDistance - distanceAtMark >= MinLapDistance`, the field continuously checks your distance to `markLocation`.
+   * **Lap Completed:** When `distanceBetween(markLocation, currentLocation) <= MarkAccuracy`, `lapCounter` increments by `1` and `lastLapTime` is recorded.
+   * **Off-Track Reset:** If `elapsedDistance - distanceAtMark >= MaxLapDistance` without returning to the mark, `markLocation` clears and re-anchors at your current position on the next tick.
+3. **Timed Workout Step Countdown (`LapsLeft`):** After completing at least 2 laps within a timed workout step, `workoutStepLapsLeft` is computed as `ceil(remainingStepTime / lastLapTime)`. When `LapsLeft` is enabled, the field briefly displays `-workoutStepLapsLeft` for 2 seconds out of every 5-second cycle (`sec % 5 <= 1`).
+
+---
+
+## 📱 Supported Devices
+
+Requires **Connect IQ API Level 1.3.0** or higher and the `Positioning` permission:
+
+* **fēnix 6 Series:** fēnix 6, 6S, 6 Pro, 6S Pro, 6X Pro
+* **fēnix 7 Series:** fēnix 7, 7S, 7X, 7 Pro, 7S Pro, 7X Pro (including No Wi-Fi editions)
+* **fēnix 8 & fēnix E Series:** fēnix 8 (43mm, 47mm), fēnix 8 Pro (47mm), fēnix 8 Solar (47mm, 51mm), fēnix E
+* **Forerunner Series:** Forerunner 55, 70, 165 / 165 Music, 170 / 170 Music, 245 / 245 Music, 255 / 255S / 255 Music / 255S Music, 265 / 265S, 570 (42mm, 47mm), 645 / 645 Music, 745, 935, 945 / 945 LTE, 955, 965, 970
+
+---
+
+## ⚙️ Configuration & Settings
+
+Customize **Pure Laps** via **Garmin Connect** or **Garmin Express**:
+
+| Property | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `DefaultTag` | Text (`alphaNumeric`) | Required, max 10 chars | Custom label displayed above the lap counter value. |
+| `MinLapDistance` | Number (`numeric`) | Min `50` | Minimum distance (in meters) you must travel from the start point before a lap can be counted (e.g., `300`–`350` m for a 400 m track). |
+| `MaxLapDistance` | Number (`numeric`) | Min `150` | Maximum distance (in meters) allowed before assuming you left the loop and resetting the GPS anchor point. |
+| `MarkAccuracy` | Number (`numeric`) | Min `1` | Radius (in meters) around the starting GPS anchor within which a lap is triggered. |
+| `LapsLeft` | Toggle (`boolean`) | — | Alternates the display every 5 seconds with the estimated remaining laps in the current timed workout step (shown as `-N`). |
+| `FieldReset` | Toggle (`boolean`) | — | Resets `lapCounter` to `0` and clears the GPS anchor whenever the activity timer is stopped (`onTimerStop`). |
+
+---
+
+## 🔐 Permissions
+
+* **`Positioning`**: Required to read GPS coordinates (`currentLocation`) and signal quality (`currentLocationAccuracy`) for start/finish line proximity detection.
+
+---
+
+## 📲 Installation
+
+1. Download **Pure Laps** from the [Garmin Connect IQ Store](https://apps.garmin.com/apps/92f29e12-74a9-439f-86f5-266e19cbc11e).
+2. Sync your watch using **Garmin Connect** or **Garmin Express**.
+3. On your Garmin device, open **Run** or **Track Run** → **Activity Settings** → **Data Screens**.
+4. Choose a layout slot and assign **Connect IQ Fields** → **Pure Laps**.
+
+---
+
+## 🛠️ Building from Source
+
+### Prerequisites
+* [Visual Studio Code](https://visualstudio.com) with the **Monkey C** extension.
+* [Garmin Connect IQ SDK Manager](https://developer.garmin.com/connect-iq/sdk/) (SDK supporting API 1.3.0+) and a valid developer key.
+
+### Build & Run
+1. Clone the repository:
+   ```bash
+   git clone https://github.com
+   cd GarminDatafieldPureLaps
+   ```
+2. Open the folder in **VS Code**.
+3. Press `F5` (or run **Monkey C: Build for Device** from the Command Palette) to launch the Connect IQ Simulator.
+
+---
+
+## 📂 Project Structure
+
+```text
+GarminDatafieldPureLaps/
+├── resources/        # App icons, strings, layouts, and settings XMLs
+├── source/           # Monkey C (.mc) source code (PureLapsDataFieldView, etc.)
+├── manifest.xml      # App metadata, API level (1.3.0), permissions, and target devices
+└── monkey.jungle     # Build configuration and resource mapping
+```
+
+---
+
+## 👤 Author
+
+* **Anton Rudnev** (`@antonrudnev` / **endurolabs**)
+* **Connect IQ Store:** [Pure Laps](https://apps.garmin.com/apps/92f29e12-74a9-439f-86f5-266e19cbc11e)
