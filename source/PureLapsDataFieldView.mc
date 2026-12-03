@@ -44,9 +44,6 @@ class PureLapsDataFieldView extends WatchUi.SimpleDataField {
             var elapsed = elapsedDistance as Lang.Float;
             var timer = timerTime as Lang.Number;
             var locationAccuracy = accuracy as Lang.Number;
-
-            System.println("Elapsed: " + elapsed + "; distanceAtMark: " + distanceAtMark);
-
             if (locationAccuracy >= Position.QUALITY_POOR 
                     && markLocation == null) {
                 markLocation = currentLocation;
@@ -70,9 +67,6 @@ class PureLapsDataFieldView extends WatchUi.SimpleDataField {
                     }
                 } catch (ex instanceof Lang.OperationNotAllowedException) {
                 }
-
-                System.println("distanceBetween: " + distanceBetween(mark, currentLocation) + "; laps: "+lapCounter+"; lastLapTime: "+lastLapTime);
-
                 if (distanceBetween(mark, currentLocation) <= config.getMarkAccuracy()) {
                     lapCounter += 1;
                     distanceAtMark = elapsed;
