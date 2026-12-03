@@ -45,7 +45,10 @@ class PureLapsDataFieldView extends WatchUi.SimpleDataField {
             var timer = timerTime as Lang.Number;
             var locationAccuracy = accuracy as Lang.Number;
 
-            if (locationAccuracy >= Position.QUALITY_POOR && markLocation == null) {
+            System.println("Elapsed: " + elapsed + "; distanceAtMark: " + distanceAtMark);
+
+            if (locationAccuracy >= Position.QUALITY_POOR 
+                    && markLocation == null) {
                 markLocation = currentLocation;
                 distanceAtMark = elapsed;
                 timeAtMark = timer;
@@ -67,6 +70,8 @@ class PureLapsDataFieldView extends WatchUi.SimpleDataField {
                     }
                 } catch (ex instanceof Lang.OperationNotAllowedException) {
                 }
+
+                System.println("distanceBetween: " + distanceBetween(mark, currentLocation) + "; laps: "+lapCounter+"; lastLapTime: "+lastLapTime);
 
                 if (distanceBetween(mark, currentLocation) <= config.getMarkAccuracy()) {
                     lapCounter += 1;
@@ -96,8 +101,8 @@ class PureLapsDataFieldView extends WatchUi.SimpleDataField {
             }
         }
 
-        if (config.getLapsLeft() && workoutStepLapsLeft > 0 && System.getClockTime().sec % 5 <= 1) {
-            return -workoutStepLapsLeft;
+        if (config.getLapsLeft() && workoutStepLapsLeft > 0 && System.getClockTime().sec % 5 <= 2) {
+            return new Time.Duration(workoutStepLapCounter * 60 + workoutStepLapsLeft);
         }
         return lapCounter;
     }

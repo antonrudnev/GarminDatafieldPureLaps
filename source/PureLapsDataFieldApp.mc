@@ -5,8 +5,8 @@ import Toybox.WatchUi;
 class PureLapsConfig {
     hidden var defaultTag as Lang.String = "LAPS";
     hidden var minLapDistance as Lang.Number = 150;
-    hidden var markAccuracy as Lang.Number = 5;
-    hidden var maxLapDistance as Lang.Number = 460;
+    hidden var markAccuracy as Lang.Number = 10;
+    hidden var maxLapDistance as Lang.Number = 800;
     hidden var lapsLeft as Lang.Boolean = false;
     hidden var fieldReset as Lang.Boolean = false;
 
@@ -32,7 +32,7 @@ class PureLapsConfig {
         if (value instanceof Lang.Number) {
             markAccuracy = value as Lang.Number;
             if (markAccuracy < 1) {
-                markAccuracy = 5;
+                markAccuracy = 10;
             }
         }
 
@@ -40,7 +40,7 @@ class PureLapsConfig {
         if (value instanceof Lang.Number) {
             maxLapDistance = value as Lang.Number;
             if (maxLapDistance < 150) {
-                maxLapDistance = 460;
+                maxLapDistance = 800;
             }
         }
         if (maxLapDistance <= minLapDistance) {
