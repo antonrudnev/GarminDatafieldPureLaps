@@ -160,8 +160,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 : config.getLeftTag();
         }
 
-        var topMargin = 2;
-        var bottomMargin = 2;
+        var topMargin = 0;
+        var bottomMargin = 0;
         if (obscuresTop) {
             topMargin = (height * 0.12).toNumber();
             if (topMargin > 14) {
@@ -216,18 +216,18 @@ class PureLapsDataFieldView extends WatchUi.DataField {
 
         var separatorText = intervalLayout ? config.getSeparatorTag() : "";
         var firstValueWidth = intervalLayout ? contentWidth : contentWidth - 4;
-        var minimumValueHeight = dc.getFontHeight(Graphics.FONT_MEDIUM)
+        var minimumValueHeight = getEffectiveFontHeight(dc, Graphics.FONT_MEDIUM)
             + (firstValueBoxed ? 6 : 0);
         if (hasSecondValue) {
-            var secondMinimumHeight = dc.getFontHeight(Graphics.FONT_MEDIUM)
+            var secondMinimumHeight = getEffectiveFontHeight(dc, Graphics.FONT_MEDIUM)
                 + (secondValueBoxed ? 6 : 0);
             if (secondMinimumHeight > minimumValueHeight) {
                 minimumValueHeight = secondMinimumHeight;
             }
         }
 
-        var showLabel = dc.getFontHeight(Graphics.FONT_XTINY)
-            + 2 + minimumValueHeight <= usableHeight;
+        var showLabel = getEffectiveFontHeight(dc, Graphics.FONT_XTINY)
+            + minimumValueHeight <= usableHeight;
         var labelFont = Graphics.FONT_SMALL;
         if (width < 140 || height < 100) {
             labelFont = Graphics.FONT_XTINY;
@@ -239,7 +239,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         }
 
         var labelHeight = dc.getFontHeight(labelFont);
-        if (showLabel && labelHeight + 2 + minimumValueHeight > usableHeight) {
+        if (showLabel
+                && getEffectiveFontHeight(dc, labelFont) + minimumValueHeight > usableHeight) {
             labelFont = Graphics.FONT_XTINY;
             labelHeight = dc.getFontHeight(labelFont);
         }
@@ -249,7 +250,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var firstFont = Graphics.FONT_MEDIUM;
         var secondFont = Graphics.FONT_MEDIUM;
         if (showLabel) {
-            valueAreaTop = topMargin + labelHeight + 2;
+            valueAreaTop = topMargin + labelHeight;
             valueAreaHeight = height - bottomMargin - valueAreaTop;
         }
 
@@ -273,17 +274,17 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                     && getEffectiveFontHeight(dc, secondFont) < smallestValueFontHeight) {
                 smallestValueFontHeight = getEffectiveFontHeight(dc, secondFont);
             }
-            if (labelHeight > smallestValueFontHeight) {
+            if (getEffectiveFontHeight(dc, labelFont) > smallestValueFontHeight) {
                 labelFont = Graphics.FONT_XTINY;
                 labelHeight = dc.getFontHeight(labelFont);
-                if (labelHeight > smallestValueFontHeight) {
+                if (getEffectiveFontHeight(dc, labelFont) > smallestValueFontHeight) {
                     showLabel = false;
                 }
             }
         }
 
         if (showLabel) {
-            valueAreaTop = topMargin + labelHeight + 2;
+            valueAreaTop = topMargin + labelHeight;
             valueAreaHeight = height - bottomMargin - valueAreaTop;
         } else {
             valueAreaTop = topMargin;
@@ -310,7 +311,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                     && getEffectiveFontHeight(dc, secondFont) < finalSmallestValueFontHeight) {
                 finalSmallestValueFontHeight = getEffectiveFontHeight(dc, secondFont);
             }
-            if (labelHeight > finalSmallestValueFontHeight) {
+            if (getEffectiveFontHeight(dc, labelFont) > finalSmallestValueFontHeight) {
                 showLabel = false;
                 valueAreaTop = topMargin;
                 valueAreaHeight = usableHeight;
@@ -347,7 +348,6 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 firstValue,
                 config.getSeparatorTag(),
                 secondValue,
-                leftInset,
                 contentWidth,
                 contentCenterX,
                 valueCenterY,
@@ -417,7 +417,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             font = Graphics.FONT_LARGE;
         }
         if (dc.getTextWidthInPixels(text, font) + frameSize + 4 > maxWidth
-                || dc.getFontHeight(font) + frameSize > maxHeight) {
+                || getEffectiveFontHeight(dc, font) + frameSize > maxHeight) {
             font = Graphics.FONT_MEDIUM;
         }
         return font;
@@ -517,7 +517,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var separatorHeight = 0;
         var separatorFont = getSeparatorFont(valueFont);
         separatorWidth = dc.getTextWidthInPixels(separatorText, separatorFont);
-        separatorHeight = dc.getFontHeight(separatorFont);
+        separatorHeight = getEffectiveFontHeight(dc, separatorFont);
         var widthBetweenValues = gap + separatorWidth + gap;
         var totalWidth = dc.getTextWidthInPixels(doneText, valueFont)
             + widthBetweenValues
@@ -538,7 +538,14 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 || font == Graphics.FONT_NUMBER_HOT
                 || font == Graphics.FONT_NUMBER_MEDIUM
                 || font == Graphics.FONT_NUMBER_MILD) {
-            return (fontHeight * 0.85).toNumber();
+            return (fontHeight * 0.70).toNumber();
+        }
+        if (font == Graphics.FONT_LARGE
+                || font == Graphics.FONT_MEDIUM
+                || font == Graphics.FONT_SMALL
+                || font == Graphics.FONT_TINY
+                || font == Graphics.FONT_XTINY) {
+            return (fontHeight * 0.80).toNumber();
         }
         return fontHeight;
     }
@@ -560,7 +567,6 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         doneValue as Lang.Number,
         separatorText as Lang.String,
         leftValue as Lang.Number,
-        leftInset as Lang.Number,
         contentWidth as Lang.Number,
         centerX as Lang.Number,
         centerY as Lang.Number,
@@ -571,10 +577,29 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var leftText = leftValue.toString();
         var hasSeparator = separatorText.length() > 0;
         if (!hasSeparator) {
+            var pairDoneWidth = dc.getTextWidthInPixels(doneText, valueFont);
+            var pairFrameWidth = dc.getTextWidthInPixels(leftText, valueFont) + 6;
+            var pairGap = ((contentWidth - pairDoneWidth - pairFrameWidth) / 3).toNumber();
+            var maxPairGap = (dc.getFontHeight(valueFont) * 0.7).toNumber();
+            if (maxPairGap > 48) {
+                maxPairGap = 48;
+            }
+            if (pairGap > maxPairGap) {
+                pairGap = maxPairGap;
+            }
+            if (pairGap < 8) {
+                pairGap = 8;
+            }
+            var pairWidth = pairDoneWidth + pairGap + pairFrameWidth;
+            var pairLeft = centerX - pairWidth / 2;
+            var pairDoneCenterX = pairLeft + pairDoneWidth / 2;
+            var pairLeftCenterX = pairLeft + pairDoneWidth + pairGap
+                + pairFrameWidth / 2;
+
             drawLapValue(
                 dc,
                 doneValue,
-                leftInset + contentWidth / 4,
+                pairDoneCenterX,
                 centerY,
                 valueFont,
                 false,
@@ -583,7 +608,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             drawLapValue(
                 dc,
                 leftValue,
-                leftInset + (contentWidth * 3) / 4,
+                pairLeftCenterX,
                 centerY,
                 valueFont,
                 true,
