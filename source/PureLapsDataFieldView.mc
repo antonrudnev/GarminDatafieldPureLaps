@@ -1,9 +1,11 @@
 import Toybox.Activity;
+import Toybox.Application.Storage;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.Position;
 import Toybox.System;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 class PureLapsDataFieldView extends WatchUi.DataField {
@@ -11,13 +13,23 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     hidden var distanceAtMark as Lang.Float = 0.0;
     hidden var timeAtMark as Lang.Number = 0;
     hidden var lapCounter as Lang.Number = 0;
-    hidden var lastLapTime as Lang.Number = 0;
-    hidden var workoutPrevStepCompleteTime as Lang.Number = 0;
+    hidden var lastLapTime as Lang.Float = 0.0;
+    hidden var totalLapDistance as Lang.Float = 0.0;
+    hidden var savedAvgLapDistance as Lang.Float = 0.0;
+    hidden var isUsingSavedTrack as Lang.Boolean = false;
+    hidden var matchedTrackIndex as Lang.Number = -1;
     hidden var workoutStepDurationTime as Lang.Float = 0.0;
+    hidden var workoutStepDurationDistance as Lang.Float = 0.0;
+    hidden var workoutStepStartDistance as Lang.Float = 0.0;
+    hidden var workoutStepStartTime as Lang.Number = 0;
     hidden var workoutStepLapCounter as Lang.Number = 0;
     hidden var workoutStepLapsLeft as Lang.Number = 0;
     hidden var isMultiStepWorkout as Lang.Boolean = false;
     hidden var completedWorkoutSteps as Lang.Number = 0;
+    hidden var workoutStepInitialized as Lang.Boolean = false;
+    hidden var workoutStepName as Lang.String = "";
+    hidden var workoutStepDurationType as Lang.Number = -1;
+    hidden var workoutStepDurationValue as Lang.Float = -1.0;
 
     function initialize() {
         DataField.initialize();
@@ -35,7 +47,6 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             if (currentStepInfo != null) {
                 var hasInterval = currentStepInfo.step
                     instanceof Activity.WorkoutIntervalStep;
-                isMultiStepWorkout = hasInterval || completedWorkoutSteps > 0;
 
                 var nextStepInfo = Activity.getNextWorkoutStep();
                 var hasNextStep = nextStepInfo != null
@@ -43,66 +54,194 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 isMultiStepWorkout = hasInterval
                     || hasNextStep
                     || completedWorkoutSteps > 0;
+
+                var workoutStep = currentStepInfo.step;
+                if (workoutStep instanceof Activity.WorkoutIntervalStep) {
+                    var intervalStep = workoutStep as Activity.WorkoutIntervalStep;
+                    if (currentStepInfo.intensity == Activity.WORKOUT_INTENSITY_REST
+                            || currentStepInfo.intensity == Activity.WORKOUT_INTENSITY_RECOVERY) {
+                        workoutStep = intervalStep.restStep;
+                    } else {
+                        workoutStep = intervalStep.activeStep;
+                    }
+                }
+
+                var durationType = workoutStep.durationType;
+                var durationValue = workoutStep.durationValue;
+                var durationValueForIdentity = -1.0;
+                if (durationValue != null) {
+                    durationValueForIdentity = durationValue.toFloat();
+                }
+                var stepChanged = !workoutStepInitialized
+                    || workoutStepName != currentStepInfo.name
+                    || workoutStepDurationType != durationType
+                    || workoutStepDurationValue != durationValueForIdentity;
+                if (stepChanged) {
+                    workoutStepLapCounter = 0;
+                    workoutStepLapsLeft = 0;
+                    workoutStepStartTime = timerTime == null
+                        ? 0
+                        : timerTime as Lang.Number;
+                    workoutStepStartDistance = elapsedDistance == null
+                        ? 0.0
+                        : elapsedDistance as Lang.Float;
+                    workoutStepDurationTime = 0.0;
+                    workoutStepDurationDistance = 0.0;
+                    workoutStepInitialized = true;
+                    workoutStepName = currentStepInfo.name;
+                    workoutStepDurationType = durationType;
+                    workoutStepDurationValue = durationValueForIdentity;
+                }
+
+                if (durationValue != null
+                        && durationType == Activity.WORKOUT_STEP_DURATION_TIME) {
+                    workoutStepDurationTime = durationValue.toFloat();
+                    workoutStepDurationDistance = 0.0;
+                } else if (durationValue != null
+                        && durationType == Activity.WORKOUT_STEP_DURATION_DISTANCE) {
+                    workoutStepDurationDistance = durationValue.toFloat();
+                    workoutStepDurationTime = 0.0;
+                } else {
+                    workoutStepDurationTime = 0.0;
+                    workoutStepDurationDistance = 0.0;
+                }
             } else {
                 isMultiStepWorkout = false;
+                workoutStepInitialized = false;
+                workoutStepDurationTime = 0.0;
+                workoutStepDurationDistance = 0.0;
             }
         } catch (ex instanceof Lang.OperationNotAllowedException) {
             isMultiStepWorkout = isMultiStepWorkout || completedWorkoutSteps > 0;
         }
 
+        var elapsed = elapsedDistance == null
+            ? 0.0
+            : elapsedDistance as Lang.Float;
+        var timer = timerTime == null
+            ? 0
+            : timerTime as Lang.Number;
+
         if (elapsedDistance != null && currentLocation != null && timerTime != null
                 && accuracy != null) {
-            var elapsed = elapsedDistance as Lang.Float;
-            var timer = timerTime as Lang.Number;
             var locationAccuracy = accuracy as Lang.Number;
             if (locationAccuracy >= Position.QUALITY_POOR
                     && markLocation == null) {
                 markLocation = currentLocation;
                 distanceAtMark = elapsed;
                 timeAtMark = timer;
+                matchSavedTrack(currentLocation, config.getTrackSearchRadius());
             } else if (locationAccuracy >= Position.QUALITY_POOR
                     && markLocation != null
                     && elapsed - distanceAtMark >= config.getMinLapDistance()) {
                 var mark = markLocation as Position.Location;
-                try {
-                    var workoutStepInfo = Activity.getCurrentWorkoutStep();
-                    if (workoutStepInfo != null) {
-                        var workoutStep = workoutStepInfo.step;
-                        if (workoutStep instanceof Activity.WorkoutIntervalStep) {
-                            workoutStep = workoutStep.activeStep;
-                        }
-                        if (workoutStep.durationType == Activity.WORKOUT_STEP_DURATION_TIME
-                                && workoutStep.durationValue != null) {
-                            workoutStepDurationTime = workoutStep.durationValue.toFloat();
-                        }
-                    }
-                } catch (ex instanceof Lang.OperationNotAllowedException) {
-                }
                 if (distanceBetween(mark, currentLocation) <= config.getMarkAccuracy()) {
+                    var lapDistance = elapsed - distanceAtMark;
                     lapCounter += 1;
+                    workoutStepLapCounter += 1;
+                    totalLapDistance += lapDistance;
                     distanceAtMark = elapsed;
-                    lastLapTime = (((timer - timeAtMark).toFloat()) / 1000.0).toNumber();
+                    lastLapTime = (timer - timeAtMark).toFloat() / 1000.0;
                     timeAtMark = timer;
-
-                    if (workoutStepDurationTime > 0) {
-                        workoutStepLapCounter += 1;
-                        if (workoutStepLapCounter > 1 && lastLapTime > 0) {
-                            var remainingStepTime = workoutStepDurationTime
-                                - (timer - workoutPrevStepCompleteTime).toFloat() / 1000.0;
-                            if (remainingStepTime < 0.0) {
-                                remainingStepTime = 0.0;
-                            }
-                            var lapsLeft = Math.ceil(
-                                remainingStepTime.toFloat() / lastLapTime.toFloat()
-                            ).toNumber();
-                            workoutStepLapsLeft = lapsLeft < 0 ? 0 : lapsLeft;
-                        }
-                    }
                 } else if (elapsed - distanceAtMark >= config.getMaxLapDistance()) {
                     markLocation = null;
-                    workoutStepLapCounter = 0;
                     workoutStepLapsLeft = 0;
                 }
+            }
+        }
+
+        var effectiveLapDist = 0.0;
+        if (lapCounter >= 1 && totalLapDistance > 0.0) {
+            effectiveLapDist = totalLapDistance / lapCounter.toFloat();
+        } else if (isUsingSavedTrack && savedAvgLapDistance > 0.0) {
+            effectiveLapDist = savedAvgLapDistance;
+        }
+
+        workoutStepLapsLeft = 0;
+        if (timerTime != null && elapsedDistance != null
+                && workoutStepDurationTime > 0.0) {
+            var elapsedStepSec = (timer - workoutStepStartTime).toFloat() / 1000.0;
+            var remainingStepTime = workoutStepDurationTime - elapsedStepSec;
+            if (remainingStepTime < 0.0) {
+                remainingStepTime = 0.0;
+            }
+
+            if (workoutStepLapCounter >= 1 && lastLapTime > 0.0) {
+                workoutStepLapsLeft = Math.ceil(
+                    remainingStepTime / lastLapTime
+                ).toNumber();
+            } else if (effectiveLapDist > 0.0) {
+                var stepSpeed = 0.0;
+                if (elapsedStepSec >= 5.0) {
+                    stepSpeed = (elapsed - workoutStepStartDistance) / elapsedStepSec;
+                } else if (info.currentSpeed != null
+                        && (info.currentSpeed as Lang.Float) > 0.5) {
+                    stepSpeed = info.currentSpeed as Lang.Float;
+                }
+                if (stepSpeed > 0.0) {
+                    workoutStepLapsLeft = Math.ceil(
+                        (stepSpeed * remainingStepTime) / effectiveLapDist
+                    ).toNumber();
+                }
+            }
+        } else if (timerTime != null && elapsedDistance != null
+                && workoutStepDurationDistance > 0.0
+                && effectiveLapDist > 0.0) {
+            var remainingStepDistance = workoutStepDurationDistance
+                - (elapsed - workoutStepStartDistance);
+            if (remainingStepDistance < 0.0) {
+                remainingStepDistance = 0.0;
+            }
+            workoutStepLapsLeft = Math.ceil(
+                remainingStepDistance / effectiveLapDist
+            ).toNumber();
+        }
+    }
+
+    function matchSavedTrack(currentLocation as Position.Location, searchRadius as Lang.Number) as Void {
+        matchedTrackIndex = -1;
+        savedAvgLapDistance = 0.0;
+        isUsingSavedTrack = false;
+        if (searchRadius <= 0) {
+            return;
+        }
+
+        var storedTracks = Storage.getValue("SavedTracks");
+        if (!(storedTracks instanceof Lang.Array)) {
+            return;
+        }
+
+        var tracks = storedTracks as Lang.Array;
+        var nearestDistance = searchRadius + 1;
+        for (var i = 0; i < tracks.size(); i += 1) {
+            var item = tracks[i];
+            if (!(item instanceof Lang.Dictionary)) {
+                continue;
+            }
+
+            var track = item as Lang.Dictionary;
+            var latitudeValue = track.get("lat");
+            var longitudeValue = track.get("lon");
+            var distanceValue = track.get("dist");
+            if (!(latitudeValue instanceof Lang.Float
+                    || latitudeValue instanceof Lang.Double)
+                    || !(longitudeValue instanceof Lang.Float
+                        || longitudeValue instanceof Lang.Double)
+                    || !(distanceValue instanceof Lang.Float)) {
+                continue;
+            }
+
+            var trackLocation = new Position.Location({
+                :latitude => latitudeValue.toFloat(),
+                :longitude => longitudeValue.toFloat(),
+                :format => :degrees
+            });
+            var distanceToTrack = distanceBetween(currentLocation, trackLocation);
+            if (distanceToTrack <= searchRadius && distanceToTrack < nearestDistance) {
+                nearestDistance = distanceToTrack;
+                matchedTrackIndex = i;
+                savedAvgLapDistance = distanceValue as Lang.Float;
+                isUsingSavedTrack = true;
             }
         }
     }
@@ -110,28 +249,103 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     function onWorkoutStepComplete() as Void {
         completedWorkoutSteps += 1;
         isMultiStepWorkout = true;
-        var activityInfo = Activity.getActivityInfo();
-        if (activityInfo != null && activityInfo.timerTime != null) {
-            workoutPrevStepCompleteTime = activityInfo.timerTime as Lang.Number;
-            workoutStepDurationTime = 0.0;
-            workoutStepLapCounter = 0;
-            workoutStepLapsLeft = 0;
-        }
+        workoutStepInitialized = false;
+        workoutStepDurationTime = 0.0;
+        workoutStepDurationDistance = 0.0;
+        workoutStepLapCounter = 0;
+        workoutStepLapsLeft = 0;
     }
 
     function onTimerStop() as Void {
+        if (lapCounter >= 1 && markLocation != null && totalLapDistance > 0.0) {
+            var avgLapDist = totalLapDistance / lapCounter.toFloat();
+            var nowTs = Time.now().value();
+            var deg = (markLocation as Position.Location).toDegrees();
+            var storedTracks = Storage.getValue("SavedTracks");
+            var tracks = [] as Lang.Array<Storage.ValueType>;
+            if (storedTracks instanceof Lang.Array) {
+                tracks = storedTracks as Lang.Array<Storage.ValueType>;
+            }
+
+            var updatedTrack = false;
+            if (matchedTrackIndex >= 0 && matchedTrackIndex < tracks.size()) {
+                var matchedTrackValue = tracks[matchedTrackIndex];
+                if (matchedTrackValue instanceof Lang.Dictionary) {
+                    var matchedTrack = matchedTrackValue as Lang.Dictionary;
+                    matchedTrack.put("lat", deg[0]);
+                    matchedTrack.put("lon", deg[1]);
+                    matchedTrack.put("dist", avgLapDist);
+                    matchedTrack.put("ts", nowTs);
+                    updatedTrack = true;
+                }
+            }
+            if (!updatedTrack) {
+                var newTrack = {
+                    "lat" => deg[0],
+                    "lon" => deg[1],
+                    "dist" => avgLapDist,
+                    "ts" => nowTs
+                } as Lang.Dictionary<Storage.KeyType, Storage.ValueType>;
+                tracks.add(newTrack);
+            }
+
+            var validTracks = [] as Lang.Array<Storage.ValueType>;
+            for (var i = 0; i < tracks.size(); i += 1) {
+                var item = tracks[i];
+                if (item instanceof Lang.Dictionary) {
+                    validTracks.add(
+                        item as Lang.Dictionary<Storage.KeyType, Storage.ValueType>
+                    );
+                }
+            }
+            for (var i = 0; i < validTracks.size(); i += 1) {
+                for (var j = i + 1; j < validTracks.size(); j += 1) {
+                    var leftTrack = validTracks[i]
+                        as Lang.Dictionary<Storage.KeyType, Storage.ValueType>;
+                    var rightTrack = validTracks[j]
+                        as Lang.Dictionary<Storage.KeyType, Storage.ValueType>;
+                    var leftTimestamp = leftTrack.get("ts");
+                    var rightTimestamp = rightTrack.get("ts");
+                    var leftTs = leftTimestamp instanceof Lang.Number
+                        ? leftTimestamp as Lang.Number
+                        : 0;
+                    var rightTs = rightTimestamp instanceof Lang.Number
+                        ? rightTimestamp as Lang.Number
+                        : 0;
+                    if (rightTs > leftTs) {
+                        validTracks[i] = rightTrack;
+                        validTracks[j] = leftTrack;
+                    }
+                }
+            }
+            if (validTracks.size() > 10) {
+                validTracks = validTracks.slice(0, 10);
+            }
+            Storage.setValue("SavedTracks", validTracks);
+        }
+
         if (getApp().getConfig().getFieldReset()) {
             lapCounter = 0;
             markLocation = null;
             distanceAtMark = 0.0;
             timeAtMark = 0;
-            lastLapTime = 0;
+            lastLapTime = 0.0;
+            totalLapDistance = 0.0;
+            savedAvgLapDistance = 0.0;
+            isUsingSavedTrack = false;
+            matchedTrackIndex = -1;
             workoutStepLapCounter = 0;
             workoutStepLapsLeft = 0;
             workoutStepDurationTime = 0.0;
-            workoutPrevStepCompleteTime = 0;
+            workoutStepDurationDistance = 0.0;
+            workoutStepStartDistance = 0.0;
+            workoutStepStartTime = 0;
             completedWorkoutSteps = 0;
             isMultiStepWorkout = false;
+            workoutStepInitialized = false;
+            workoutStepName = "";
+            workoutStepDurationType = -1;
+            workoutStepDurationValue = -1.0;
         }
     }
 

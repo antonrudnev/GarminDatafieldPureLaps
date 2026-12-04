@@ -28,6 +28,9 @@
     <setting propertyKey="@Properties.MaxLapDistance" title="@Strings.MaxLapDistanceName">
         <settingConfig type="numeric" min="150"/>
     </setting>
+    <setting propertyKey="@Properties.TrackSearchRadius" title="@Strings.TrackSearchRadiusName">
+        <settingConfig type="numeric" min="0" max="5000"/>
+    </setting>
     <setting propertyKey="@Properties.MarkAccuracy" title="@Strings.MarkAccuracyName">
         <settingConfig type="numeric" min="5"/>
     </setting>

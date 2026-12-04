@@ -12,6 +12,7 @@ class PureLapsConfig {
     hidden var minLapDistance as Lang.Number = 150;
     hidden var markAccuracy as Lang.Number = 10;
     hidden var maxLapDistance as Lang.Number = 800;
+    hidden var trackSearchRadius as Lang.Number = 500;
     hidden var lapsLeft as Lang.Boolean = false;
     hidden var fieldReset as Lang.Boolean = false;
 
@@ -92,6 +93,11 @@ class PureLapsConfig {
             maxLapDistance = minLapDistance + 100;
         }
 
+        value = Application.Properties.getValue("TrackSearchRadius");
+        if (value instanceof Lang.Number && (value as Lang.Number) >= 0) {
+            trackSearchRadius = value as Lang.Number;
+        }
+
         value = Application.Properties.getValue("LapsLeft");
         if (value instanceof Lang.Boolean) {
             lapsLeft = value as Lang.Boolean;
@@ -133,6 +139,10 @@ class PureLapsConfig {
 
     function getMaxLapDistance() as Lang.Number {
         return maxLapDistance;
+    }
+
+    function getTrackSearchRadius() as Lang.Number {
+        return trackSearchRadius;
     }
 
     function getLapsLeft() as Lang.Boolean {

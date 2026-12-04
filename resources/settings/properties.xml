@@ -6,6 +6,7 @@
     <property id="FrameColor" type="number">0xFF0000</property>
     <property id="MinLapDistance" type="number">150</property>
     <property id="MaxLapDistance" type="number">800</property>
+    <property id="TrackSearchRadius" type="number">500</property>
     <property id="MarkAccuracy" type="number">10</property>
     <property id="FieldReset" type="boolean">false</property>
     <property id="LapsLeft" type="boolean">false</property>
