@@ -1,5 +1,9 @@
 <properties>
     <property id="DefaultTag" type="string">LAPS</property>
+    <property id="DoneTag" type="string">DONE</property>
+    <property id="LeftTag" type="string">LEFT</property>
+    <property id="SeparatorTag" type="string">/</property>
+    <property id="FrameColor" type="number">0xFF0000</property>
     <property id="MinLapDistance" type="number">150</property>
     <property id="MaxLapDistance" type="number">800</property>
     <property id="MarkAccuracy" type="number">10</property>

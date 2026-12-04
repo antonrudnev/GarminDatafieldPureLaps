@@ -2,6 +2,26 @@
     <setting propertyKey="@Properties.DefaultTag" title="@Strings.DefaultTagName">
         <settingConfig type="alphaNumeric" required="true" maxLength="10"/>
     </setting>
+    <setting propertyKey="@Properties.DoneTag" title="@Strings.DoneTagName">
+        <settingConfig type="alphaNumeric" required="false" maxLength="10"/>
+    </setting>
+    <setting propertyKey="@Properties.LeftTag" title="@Strings.LeftTagName">
+        <settingConfig type="alphaNumeric" required="false" maxLength="10"/>
+    </setting>
+    <setting propertyKey="@Properties.SeparatorTag" title="@Strings.SeparatorTagName">
+        <settingConfig type="alphaNumeric" required="false" maxLength="2"/>
+    </setting>
+    <setting propertyKey="@Properties.FrameColor" title="@Strings.FrameColorName">
+        <settingConfig type="list">
+            <listEntry value="0xFF0000">@Strings.FrameColorRed</listEntry>
+            <listEntry value="0xFF5500">@Strings.FrameColorOrange</listEntry>
+            <listEntry value="0xFFFF00">@Strings.FrameColorYellow</listEntry>
+            <listEntry value="0x00FF00">@Strings.FrameColorGreen</listEntry>
+            <listEntry value="0x00AAFF">@Strings.FrameColorBlue</listEntry>
+            <listEntry value="0xAA00FF">@Strings.FrameColorPurple</listEntry>
+            <listEntry value="0xFFFFFF">@Strings.FrameColorWhite</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.MinLapDistance" title="@Strings.MinLapDistanceName">
         <settingConfig type="numeric" min="50"/>
     </setting>

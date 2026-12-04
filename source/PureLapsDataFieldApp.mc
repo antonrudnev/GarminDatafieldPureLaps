@@ -1,9 +1,14 @@
 import Toybox.Application;
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
 class PureLapsConfig {
     hidden var defaultTag as Lang.String = "LAPS";
+    hidden var doneTag as Lang.String = "DONE";
+    hidden var leftTag as Lang.String = "LEFT";
+    hidden var separatorTag as Lang.String = "/";
+    hidden var frameColor as Graphics.ColorType = Graphics.COLOR_RED;
     hidden var minLapDistance as Lang.Number = 150;
     hidden var markAccuracy as Lang.Number = 10;
     hidden var maxLapDistance as Lang.Number = 800;
@@ -15,9 +20,49 @@ class PureLapsConfig {
     }
 
     function load() as Void {
+        doneTag = "DONE";
+        leftTag = "LEFT";
+        separatorTag = "";
+        frameColor = Graphics.COLOR_RED;
+
         var value = Application.Properties.getValue("DefaultTag");
         if (value instanceof Lang.String) {
             defaultTag = value as Lang.String;
+        }
+
+        value = Application.Properties.getValue("DoneTag");
+        if (value instanceof Lang.String && (value as Lang.String) != "") {
+            doneTag = value as Lang.String;
+        }
+
+        value = Application.Properties.getValue("LeftTag");
+        if (value instanceof Lang.String && (value as Lang.String) != "") {
+            leftTag = value as Lang.String;
+        }
+
+        value = Application.Properties.getValue("SeparatorTag");
+        if (value instanceof Lang.String && (value as Lang.String) != "") {
+            separatorTag = value as Lang.String;
+        }
+
+        value = Application.Properties.getValue("FrameColor");
+        if (value instanceof Lang.Number) {
+            var colorValue = value as Lang.Number;
+            if (colorValue == 0xFF0000) {
+                frameColor = Graphics.COLOR_RED;
+            } else if (colorValue == 0xFF5500) {
+                frameColor = Graphics.COLOR_ORANGE;
+            } else if (colorValue == 0xFFFF00) {
+                frameColor = Graphics.COLOR_YELLOW;
+            } else if (colorValue == 0x00FF00) {
+                frameColor = Graphics.COLOR_GREEN;
+            } else if (colorValue == 0x00AAFF) {
+                frameColor = Graphics.COLOR_BLUE;
+            } else if (colorValue == 0xAA00FF) {
+                frameColor = Graphics.COLOR_PURPLE;
+            } else if (colorValue == 0xFFFFFF) {
+                frameColor = Graphics.COLOR_WHITE;
+            }
         }
 
         value = Application.Properties.getValue("MinLapDistance");
@@ -62,6 +107,22 @@ class PureLapsConfig {
         return defaultTag;
     }
 
+    function getDoneTag() as Lang.String {
+        return doneTag;
+    }
+
+    function getLeftTag() as Lang.String {
+        return leftTag;
+    }
+
+    function getSeparatorTag() as Lang.String {
+        return separatorTag;
+    }
+
+    function getFrameColor() as Graphics.ColorType {
+        return frameColor;
+    }
+
     function getMinLapDistance() as Lang.Number {
         return minLapDistance;
     }
@@ -103,9 +164,6 @@ class PureLapsDataFieldApp extends Application.AppBase {
 
     function onSettingsChanged() as Void {
         config.load();
-        if (initialView != null) {
-            initialView.updateLabel();
-        }
     }
 
     // Return the initial view of your application here

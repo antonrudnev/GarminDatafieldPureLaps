@@ -1,6 +1,17 @@
 <strings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
     <string id="AppName">PureLaps</string>
     <string id="DefaultTagName">Data field label</string>
+    <string id="DoneTagName">Completed laps label</string>
+    <string id="LeftTagName">Remaining laps label</string>
+    <string id="SeparatorTagName">Interval separator</string>
+    <string id="FrameColorName">Remaining laps frame color</string>
+    <string id="FrameColorRed">Red</string>
+    <string id="FrameColorOrange">Orange</string>
+    <string id="FrameColorYellow">Yellow</string>
+    <string id="FrameColorGreen">Green</string>
+    <string id="FrameColorBlue">Blue</string>
+    <string id="FrameColorPurple">Purple</string>
+    <string id="FrameColorWhite">White</string>
     <string id="MinLapDistanceName">Minimum lap distance in meters</string>
     <string id="MaxLapDistanceName">Maximum lap distance in meters</string>
     <string id="MarkAccuracyName">Lap mark accuracy in meters</string>

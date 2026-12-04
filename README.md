@@ -1,6 +1,6 @@
 # Pure Laps
 
-**Pure Laps** is a GPS-based Garmin Connect IQ `SimpleDataField` that automatically counts physical track or loop laps while running—completely independent of your watch's auto-lap splits or structured workout intervals.
+**Pure Laps** is a GPS-based Garmin Connect IQ `DataField` that automatically counts physical track or loop laps while running—completely independent of your watch's auto-lap splits or structured workout intervals.
 
 ---
 
@@ -11,7 +11,7 @@
   * Uses the Haversine formula (`distanceBetween`) to detect when you return within `MarkAccuracy` meters of your starting anchor.
   * Prevents false double-triggers near the start/finish line by requiring you to travel at least `MinLapDistance` meters before a lap can register.
   * Automatically resets the anchor point (`markLocation = null`) if you leave the track or exceed `MaxLapDistance` meters without completing a loop.
-* **Estimated Laps Remaining in Timed Workout Steps (`LapsLeft`):** During time-based structured workout steps (`WORKOUT_STEP_DURATION_TIME`), calculates how many laps remain in the current step based on your most recent lap duration (`lastLapTime`) and alternates between total laps (`lapCounter`) and remaining laps (shown as a negative number, e.g., `-3`) every 5 seconds.
+* **Estimated Laps Remaining in Timed Workout Steps (`LapsLeft`):** During time-based structured workout steps (`WORKOUT_STEP_DURATION_TIME`), calculates how many laps remain in the current step based on your most recent lap duration (`lastLapTime`) and alternates between total laps and remaining laps every 5 seconds.
 * **Optional Reset on Stop (`FieldReset`):** Choose whether the lap counter and GPS anchor reset when the activity timer stops (`onTimerStop`) or persist across stops.
 * **Broad Device Support:** Compatible with Connect IQ API `1.3.0+` across fēnix 6/7/8 and Forerunner 55 through 970.
 
@@ -44,7 +44,11 @@ Customize **Pure Laps** via **Garmin Connect** or **Garmin Express**:
 
 | Property | Type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
-| `DefaultTag` | Text (`alphaNumeric`) | Required, max 10 chars | Custom label displayed above the lap counter value. |
+| `DefaultTag` | Text (`alphaNumeric`) | Required, max 10 chars | Custom label displayed above the total lap counter. |
+| `DoneTag` | Text (`alphaNumeric`) | Optional, max 10 chars | Label for completed interval laps; defaults to `DONE`. |
+| `LeftTag` | Text (`alphaNumeric`) | Optional, max 10 chars | Label for remaining laps; defaults to `LEFT`. |
+| `SeparatorTag` | Text (`alphaNumeric`) | Optional, max 2 chars | Symbol between completed and remaining interval laps; defaults to `/`. |
+| `FrameColor` | List | Seven colors | Color of the frame around remaining laps; defaults to red. |
 | `MinLapDistance` | Number (`numeric`) | Min `50` | Minimum distance (in meters) you must travel from the start point before a lap can be counted (e.g., `300`–`350` m for a 400 m track). |
 | `MaxLapDistance` | Number (`numeric`) | Min `150` | Maximum distance (in meters) allowed before assuming you left the loop and resetting the GPS anchor point. |
 | `MarkAccuracy` | Number (`numeric`) | Min `1` | Radius (in meters) around the starting GPS anchor within which a lap is triggered. |
