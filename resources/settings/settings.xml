@@ -2,42 +2,54 @@
     <setting propertyKey="@Properties.DefaultTag" title="@Strings.DefaultTagName">
         <settingConfig type="alphaNumeric" required="true" maxLength="10"/>
     </setting>
-    <setting propertyKey="@Properties.DoneTag" title="@Strings.DoneTagName">
-        <settingConfig type="alphaNumeric" required="false" maxLength="10"/>
-    </setting>
-    <setting propertyKey="@Properties.LeftTag" title="@Strings.LeftTagName">
-        <settingConfig type="alphaNumeric" required="false" maxLength="10"/>
-    </setting>
-    <setting propertyKey="@Properties.SeparatorTag" title="@Strings.SeparatorTagName">
-        <settingConfig type="alphaNumeric" required="false" maxLength="2"/>
-    </setting>
-    <setting propertyKey="@Properties.FrameColor" title="@Strings.FrameColorName">
+    <setting propertyKey="@Properties.DisplayMode" title="@Strings.DisplayModeName">
         <settingConfig type="list">
-            <listEntry value="0xFF0000">@Strings.FrameColorRed</listEntry>
-            <listEntry value="0xFF5500">@Strings.FrameColorOrange</listEntry>
-            <listEntry value="0xFFFF00">@Strings.FrameColorYellow</listEntry>
-            <listEntry value="0x00FF00">@Strings.FrameColorGreen</listEntry>
-            <listEntry value="0x00AAFF">@Strings.FrameColorBlue</listEntry>
-            <listEntry value="0xAA00FF">@Strings.FrameColorPurple</listEntry>
-            <listEntry value="0xFFFFFF">@Strings.FrameColorWhite</listEntry>
+            <listEntry value="0">@Strings.DisplayModeTotalOnly</listEntry>
+            <listEntry value="1">@Strings.DisplayModeWorkoutOnly</listEntry>
+            <listEntry value="2">@Strings.DisplayModeRotate</listEntry>
         </settingConfig>
     </setting>
-    <setting propertyKey="@Properties.MinLapDistance" title="@Strings.MinLapDistanceName">
-        <settingConfig type="numeric" min="50"/>
-    </setting>
-    <setting propertyKey="@Properties.MaxLapDistance" title="@Strings.MaxLapDistanceName">
-        <settingConfig type="numeric" min="150"/>
-    </setting>
-    <setting propertyKey="@Properties.TrackSearchRadius" title="@Strings.TrackSearchRadiusName">
-        <settingConfig type="numeric" min="0" max="5000"/>
-    </setting>
-    <setting propertyKey="@Properties.MarkAccuracy" title="@Strings.MarkAccuracyName">
-        <settingConfig type="numeric" min="5"/>
-    </setting>
-    <setting propertyKey="@Properties.LapsLeft" title="@Strings.LapsLeftName">
+    <setting propertyKey="@Properties.DemoMode" title="@Strings.DemoModeName">
         <settingConfig type="boolean"/>
     </setting>
-    <setting propertyKey="@Properties.FieldReset" title="@Strings.FieldResetName">
-        <settingConfig type="boolean"/>
-    </setting>
+    <group id="advancedSettings" title="@Strings.AdvancedSettingsName" description="@Strings.AdvancedSettingsDesc">
+        <setting propertyKey="@Properties.DoneTag" title="@Strings.DoneTagName">
+            <settingConfig type="alphaNumeric" required="false" maxLength="10"/>
+        </setting>
+        <setting propertyKey="@Properties.LeftTag" title="@Strings.LeftTagName">
+            <settingConfig type="alphaNumeric" required="false" maxLength="10"/>
+        </setting>
+        <setting propertyKey="@Properties.SeparatorTag" title="@Strings.SeparatorTagName">
+            <settingConfig type="alphaNumeric" required="false" maxLength="2"/>
+        </setting>
+        <setting propertyKey="@Properties.FrameColor" title="@Strings.FrameColorName">
+            <settingConfig type="list">
+                <listEntry value="0xFF0000">@Strings.FrameColorRed</listEntry>
+                <listEntry value="0xFF5500">@Strings.FrameColorOrange</listEntry>
+                <listEntry value="0xFFFF00">@Strings.FrameColorYellow</listEntry>
+                <listEntry value="0x00FF00">@Strings.FrameColorGreen</listEntry>
+                <listEntry value="0x00AAFF">@Strings.FrameColorBlue</listEntry>
+                <listEntry value="0xAA00FF">@Strings.FrameColorPurple</listEntry>
+                <listEntry value="0xFFFFFF">@Strings.FrameColorWhite</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.MinLapDistance" title="@Strings.MinLapDistanceName">
+            <settingConfig type="numeric" min="50"/>
+        </setting>
+        <setting propertyKey="@Properties.MaxLapDistance" title="@Strings.MaxLapDistanceName">
+            <settingConfig type="numeric" min="150"/>
+        </setting>
+        <setting propertyKey="@Properties.TrackSearchRadius" title="@Strings.TrackSearchRadiusName">
+            <settingConfig type="numeric" min="0" max="5000"/>
+        </setting>
+        <setting propertyKey="@Properties.MarkAccuracy" title="@Strings.MarkAccuracyName">
+            <settingConfig type="numeric" min="10"/>
+        </setting>
+        <setting propertyKey="@Properties.RotationIntervalSec" title="@Strings.RotationIntervalSecName">
+            <settingConfig type="numeric" min="1" max="60"/>
+        </setting>
+        <setting propertyKey="@Properties.FieldReset" title="@Strings.FieldResetName">
+            <settingConfig type="boolean"/>
+        </setting>
+    </group>
 </settings>

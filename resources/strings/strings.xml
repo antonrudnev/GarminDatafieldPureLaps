@@ -16,6 +16,13 @@
     <string id="MaxLapDistanceName">Maximum lap distance in meters</string>
     <string id="TrackSearchRadiusName">Saved track search radius in meters (0 disables search)</string>
     <string id="MarkAccuracyName">Lap mark accuracy in meters</string>
-    <string id="LapsLeftName">Display estimated laps left for structured time- or distance-based workouts</string>
+    <string id="DisplayModeName">Display mode</string>
+    <string id="DisplayModeTotalOnly">Total laps only</string>
+    <string id="DisplayModeWorkoutOnly">Workout step (done / left)</string>
+    <string id="DisplayModeRotate">Rotate total &amp; workout step</string>
+    <string id="RotationIntervalSecName">Rotation interval in seconds (Rotate mode)</string>
+    <string id="DemoModeName">Demo mode</string>
+    <string id="AdvancedSettingsName">Advanced Settings</string>
+    <string id="AdvancedSettingsDesc">Customize labels, frame color, and lap detection thresholds</string>
     <string id="FieldResetName">Reset lap counter by stop/start activity</string>
 </strings>

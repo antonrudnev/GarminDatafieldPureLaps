@@ -13,7 +13,9 @@ class PureLapsConfig {
     hidden var markAccuracy as Lang.Number = 10;
     hidden var maxLapDistance as Lang.Number = 800;
     hidden var trackSearchRadius as Lang.Number = 500;
-    hidden var lapsLeft as Lang.Boolean = false;
+    hidden var displayMode as Lang.Number = 0;
+    hidden var rotationIntervalSec as Lang.Number = 3;
+    hidden var demoMode as Lang.Boolean = false;
     hidden var fieldReset as Lang.Boolean = false;
 
     function initialize() {
@@ -42,7 +44,7 @@ class PureLapsConfig {
         }
 
         value = Application.Properties.getValue("SeparatorTag");
-        if (value instanceof Lang.String && (value as Lang.String) != "") {
+        if (value instanceof Lang.String) {
             separatorTag = value as Lang.String;
         }
 
@@ -77,7 +79,7 @@ class PureLapsConfig {
         value = Application.Properties.getValue("MarkAccuracy");
         if (value instanceof Lang.Number) {
             markAccuracy = value as Lang.Number;
-            if (markAccuracy < 1) {
+            if (markAccuracy < 10) {
                 markAccuracy = 10;
             }
         }
@@ -98,9 +100,30 @@ class PureLapsConfig {
             trackSearchRadius = value as Lang.Number;
         }
 
-        value = Application.Properties.getValue("LapsLeft");
+        displayMode = 0;
+        value = Application.Properties.getValue("DisplayMode");
+        if (value instanceof Lang.Number) {
+            displayMode = value as Lang.Number;
+            if (displayMode < 0 || displayMode > 2) {
+                displayMode = 0;
+            }
+        }
+
+        rotationIntervalSec = 3;
+        value = Application.Properties.getValue("RotationIntervalSec");
+        if (value instanceof Lang.Number) {
+            rotationIntervalSec = value as Lang.Number;
+            if (rotationIntervalSec < 1) {
+                rotationIntervalSec = 1;
+            } else if (rotationIntervalSec > 60) {
+                rotationIntervalSec = 60;
+            }
+        }
+
+        demoMode = false;
+        value = Application.Properties.getValue("DemoMode");
         if (value instanceof Lang.Boolean) {
-            lapsLeft = value as Lang.Boolean;
+            demoMode = value as Lang.Boolean;
         }
 
         value = Application.Properties.getValue("FieldReset");
@@ -145,8 +168,16 @@ class PureLapsConfig {
         return trackSearchRadius;
     }
 
-    function getLapsLeft() as Lang.Boolean {
-        return lapsLeft;
+    function getDisplayMode() as Lang.Number {
+        return displayMode;
+    }
+
+    function getRotationIntervalSec() as Lang.Number {
+        return rotationIntervalSec;
+    }
+
+    function getDemoMode() as Lang.Boolean {
+        return demoMode;
     }
 
     function getFieldReset() as Lang.Boolean {

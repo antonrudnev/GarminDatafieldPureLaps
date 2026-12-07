@@ -9,5 +9,7 @@
     <property id="TrackSearchRadius" type="number">500</property>
     <property id="MarkAccuracy" type="number">10</property>
     <property id="FieldReset" type="boolean">false</property>
-    <property id="LapsLeft" type="boolean">false</property>
+    <property id="DisplayMode" type="number">0</property>
+    <property id="RotationIntervalSec" type="number">3</property>
+    <property id="DemoMode" type="boolean">false</property>
 </properties>

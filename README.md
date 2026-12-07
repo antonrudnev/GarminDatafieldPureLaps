@@ -11,7 +11,8 @@
   * Uses the Haversine formula (`distanceBetween`) to detect when you return within `MarkAccuracy` meters of your starting anchor.
   * Prevents false double-triggers near the start/finish line by requiring you to travel at least `MinLapDistance` meters before a lap can register.
   * Automatically resets the anchor point (`markLocation = null`) if you leave the track or exceed `MaxLapDistance` meters without completing a loop.
-* **Estimated Laps Remaining in Structured Workouts (`LapsLeft`):** Estimates remaining laps for time- and distance-based steps from current pace, recent lap time, or a nearby saved track, and alternates between total laps and remaining laps every 5 seconds.
+* **Structured Workout Display Modes:** Choose total laps, the current workout step's completed/remaining laps, or rotate between those views on a configurable interval.
+* **Demo Mode:** Preview every display mode with simulated lap counts without GPS movement.
 * **Saved Track Estimates:** Stores up to 10 recently used start locations and average lap distances. These estimates help calculate remaining laps during the cold start of a workout or workout step without changing the current GPS lap anchor.
 * **Optional Reset on Stop (`FieldReset`):** Choose whether the lap counter and GPS anchor reset when the activity timer stops (`onTimerStop`) or persist across stops.
 * **Broad Device Support:** Compatible with Connect IQ API `1.3.0+` across fēnix 6/7/8 and Forerunner 55 through 970.
@@ -25,7 +26,7 @@
 2. **Lap Validation:** Once `elapsedDistance - distanceAtMark >= MinLapDistance`, the field continuously checks your distance to `markLocation`.
    * **Lap Completed:** When `distanceBetween(markLocation, currentLocation) <= MarkAccuracy`, `lapCounter` increments by `1` and `lastLapTime` is recorded.
    * **Off-Track Reset:** If `elapsedDistance - distanceAtMark >= MaxLapDistance` without returning to the mark, `markLocation` clears and re-anchors at your current position on the next tick.
-3. **Workout Step Countdown (`LapsLeft`):** Remaining laps are estimated on the current time- or distance-based workout step using the average lap distance from the current workout, a nearby saved track, or the latest completed lap. When `LapsLeft` is enabled, the field briefly displays `-workoutStepLapsLeft` for 2 seconds out of every 5-second cycle (`sec % 5 <= 1`).
+3. **Workout Step Countdown:** Remaining laps are estimated on the current time- or distance-based workout step using the average lap distance from the current workout, a nearby saved track, or the latest completed lap. The workout-step display mode shows the completed and estimated remaining laps; rotate mode alternates between that view and the total lap count.
 
 ---
 
@@ -55,7 +56,9 @@ Customize **Pure Laps** via **Garmin Connect** or **Garmin Express**:
 | `MaxLapDistance` | Number (`numeric`) | Min `150` | Maximum distance (in meters) allowed before assuming you left the loop and resetting the GPS anchor point. |
 | `TrackSearchRadius` | Number (`numeric`) | `0`–`5000` | Radius (in meters) for matching a recently saved track at workout start; `0` disables the search. |
 | `MarkAccuracy` | Number (`numeric`) | Min `1` | Radius (in meters) around the starting GPS anchor within which a lap is triggered. |
-| `LapsLeft` | Toggle (`boolean`) | — | Alternates the display every 5 seconds with the estimated remaining laps in the current timed workout step (shown as `-N`). |
+| `DisplayMode` | List | `0` total, `1` workout step, `2` rotate | Selects total laps, workout-step completed/remaining laps, or alternating views. |
+| `RotationIntervalSec` | Number (`numeric`) | `1`–`60` | Rotation interval in seconds when `DisplayMode` is set to rotate. |
+| `DemoMode` | Toggle (`boolean`) | — | Uses simulated lap counts so display modes can be previewed without GPS movement. |
 | `FieldReset` | Toggle (`boolean`) | — | Resets `lapCounter` to `0` and clears the GPS anchor whenever the activity timer is stopped (`onTimerStop`). |
 
 ---
