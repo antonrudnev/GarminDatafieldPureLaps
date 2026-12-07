@@ -11,9 +11,10 @@ import Toybox.WatchUi;
 class PureLapsDataFieldView extends WatchUi.DataField {
     hidden const BOX_PADDING as Lang.Number = 3;
     hidden const BOX_EXTRA_SIZE as Lang.Number = BOX_PADDING * 2;
-    hidden const NUMBER_FONT_HEIGHT_RATIO as Lang.Float = 0.68;
+    hidden const LABEL_BOTTOM_PADDING as Lang.Number = 4;
+    hidden const NUMBER_FONT_HEIGHT_RATIO as Lang.Float = 0.64;
     hidden const LABEL_VALUE_MAX_HEIGHT_RATIO as Lang.Float = 0.72;
-    hidden const OBSCURE_VERTICAL_RATIO as Lang.Float = 0.12;
+    hidden const OBSCURE_VERTICAL_RATIO as Lang.Float = 0.18;
     hidden const OBSCURE_HORIZONTAL_RATIO as Lang.Float = 0.16;
 
     hidden var markLocation as Position.Location? = null;
@@ -522,7 +523,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var reservedLabelHeight = 0;
         if (showLabel) {
             labelFont = effectiveLabelFont as Graphics.FontType;
-            reservedLabelHeight = getEffectiveFontHeight(dc, labelFont);
+            reservedLabelHeight = getEffectiveFontHeight(dc, labelFont)
+                + LABEL_BOTTOM_PADDING;
         }
         var valueAreaTop = topMargin + reservedLabelHeight;
         var valueAreaHeight = usableHeight - reservedLabelHeight;
@@ -572,7 +574,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         }
     }
 
-        function resolveLabelFont(
+    function resolveLabelFont(
         dc as Graphics.Dc,
         title as Lang.String,
         firstText as Lang.String,
@@ -590,7 +592,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var firstValueWidth = intervalLayout
             ? contentWidth
             : contentWidth - 4;
-        var minLabelHeight = getEffectiveFontHeight(dc, Graphics.FONT_XTINY);
+        var minLabelHeight = getEffectiveFontHeight(dc, Graphics.FONT_XTINY)
+            + LABEL_BOTTOM_PADDING;
         var targetValueFont = getDisplayValueFont(
             dc,
             firstText,
@@ -624,7 +627,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 secondText,
                 separatorText,
                 firstValueWidth,
-                usableHeight - labelEffectiveHeight,
+                usableHeight - (labelEffectiveHeight + LABEL_BOTTOM_PADDING),
                 intervalLayout
             );
             if (candidateValueFont == targetValueFont) {
@@ -783,7 +786,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 || font == Graphics.FONT_NUMBER_MILD) {
             return (fontHeight * NUMBER_FONT_HEIGHT_RATIO).toNumber();
         }
-        return (fontHeight * 0.80).toNumber();
+        return (fontHeight * 0.76).toNumber();
     }
 
     function getSeparatorFont(font as Graphics.FontType) as Graphics.FontType {
