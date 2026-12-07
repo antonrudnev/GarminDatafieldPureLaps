@@ -9,6 +9,21 @@ import Toybox.Time;
 import Toybox.WatchUi;
 
 class PureLapsDataFieldView extends WatchUi.DataField {
+    hidden const BOX_PADDING as Lang.Number = 3;
+    hidden const BOX_EXTRA_SIZE as Lang.Number = BOX_PADDING * 2;
+    hidden const HORIZONTAL_TEXT_PADDING as Lang.Number = 4;
+    hidden const SEPARATOR_GAP as Lang.Number = 6;
+    hidden const MIN_PAIR_GAP as Lang.Number = 8;
+    hidden const MAX_PAIR_GAP as Lang.Number = 48;
+    hidden const PAIR_GAP_HEIGHT_RATIO as Lang.Float = 0.70;
+    hidden const NUMBER_FONT_HEIGHT_RATIO as Lang.Float = 0.68;
+    hidden const TEXT_FONT_HEIGHT_RATIO as Lang.Float = 0.80;
+    hidden const LABEL_VALUE_MAX_HEIGHT_RATIO as Lang.Float = 0.75;
+    hidden const LABEL_BOTTOM_PADDING as Lang.Number = 2;
+    hidden const OBSCURE_VERTICAL_RATIO as Lang.Float = 0.12;
+    hidden const OBSCURE_MAX_VERTICAL_MARGIN as Lang.Number = 14;
+    hidden const OBSCURE_HORIZONTAL_RATIO as Lang.Float = 0.16;
+
     hidden var markLocation as Position.Location? = null;
     hidden var distanceAtMark as Lang.Float = 0.0;
     hidden var timeAtMark as Lang.Number = 0;
@@ -337,28 +352,36 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         }
 
         if (getApp().getConfig().getFieldReset()) {
-            lapCounter = 0;
-            markLocation = null;
-            distanceAtMark = 0.0;
-            timeAtMark = 0;
-            lastLapTime = 0.0;
-            totalLapDistance = 0.0;
-            savedAvgLapDistance = 0.0;
-            isUsingSavedTrack = false;
-            matchedTrackIndex = -1;
-            workoutStepLapCounter = 0;
-            workoutStepLapsLeft = 0;
-            workoutStepDurationTime = 0.0;
-            workoutStepDurationDistance = 0.0;
-            workoutStepStartDistance = 0.0;
-            workoutStepStartTime = 0;
-            completedWorkoutSteps = 0;
-            isMultiStepWorkout = false;
-            workoutStepInitialized = false;
-            workoutStepName = "";
-            workoutStepDurationType = -1;
-            workoutStepDurationValue = -1.0;
+            resetState();
         }
+    }
+
+    function onTimerReset() as Void {
+        resetState();
+    }
+
+    function resetState() as Void {
+        lapCounter = 0;
+        markLocation = null;
+        distanceAtMark = 0.0;
+        timeAtMark = 0;
+        lastLapTime = 0.0;
+        totalLapDistance = 0.0;
+        savedAvgLapDistance = 0.0;
+        isUsingSavedTrack = false;
+        matchedTrackIndex = -1;
+        workoutStepLapCounter = 0;
+        workoutStepLapsLeft = 0;
+        workoutStepDurationTime = 0.0;
+        workoutStepDurationDistance = 0.0;
+        workoutStepStartDistance = 0.0;
+        workoutStepStartTime = 0;
+        completedWorkoutSteps = 0;
+        isMultiStepWorkout = false;
+        workoutStepInitialized = false;
+        workoutStepName = "";
+        workoutStepDurationType = -1;
+        workoutStepDurationValue = -1.0;
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -386,23 +409,21 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var title = config.getDefaultTag();
 
         if (isWorkoutInterval) {
-            title = isMultiStepWorkout
-                ? config.getDoneTag() + "/" + config.getLeftTag()
-                : config.getLeftTag();
+            title = config.getDoneTag() + "/" + config.getLeftTag();
         }
 
         var topMargin = 0;
         var bottomMargin = 0;
         if (obscuresTop) {
-            topMargin = (height * 0.12).toNumber();
-            if (topMargin > 14) {
-                topMargin = 14;
+            topMargin = (height * OBSCURE_VERTICAL_RATIO).toNumber();
+            if (topMargin > OBSCURE_MAX_VERTICAL_MARGIN) {
+                topMargin = OBSCURE_MAX_VERTICAL_MARGIN;
             }
         }
         if (obscuresBottom) {
-            bottomMargin = (height * 0.12).toNumber();
-            if (bottomMargin > 14) {
-                bottomMargin = 14;
+            bottomMargin = (height * OBSCURE_VERTICAL_RATIO).toNumber();
+            if (bottomMargin > OBSCURE_MAX_VERTICAL_MARGIN) {
+                bottomMargin = OBSCURE_MAX_VERTICAL_MARGIN;
             }
         }
         var usableHeight = height - topMargin - bottomMargin;
@@ -410,8 +431,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var leftMargin = 2;
         var rightMargin = 2;
         if ((obscuresTop || obscuresBottom) && !obscuresLeft && !obscuresRight) {
-            leftMargin = (width * 0.16).toNumber();
-            rightMargin = (width * 0.16).toNumber();
+            leftMargin = (width * OBSCURE_HORIZONTAL_RATIO).toNumber();
+            rightMargin = (width * OBSCURE_HORIZONTAL_RATIO).toNumber();
         } else {
             if (obscuresLeft) {
                 leftMargin = width / 8;
@@ -428,155 +449,74 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         dc.clear();
         dc.setColor(foregroundColor, backgroundColor);
 
-        var intervalLayout = isWorkoutInterval && isMultiStepWorkout;
-        var firstValue = lapCounter;
+        var intervalLayout = isWorkoutInterval;
+        var firstValue = intervalLayout ? workoutStepLapCounter : lapCounter;
         var secondValue = workoutStepLapsLeft;
-        var hasSecondValue = false;
-        var firstValueBoxed = false;
-        var secondValueBoxed = false;
-        if (isWorkoutInterval) {
-            if (intervalLayout) {
-                firstValue = workoutStepLapCounter;
-                hasSecondValue = true;
-                secondValueBoxed = true;
-            } else {
-                firstValue = workoutStepLapsLeft;
-                firstValueBoxed = true;
-            }
-        }
-
         var separatorText = intervalLayout ? config.getSeparatorTag() : "";
-        var firstValueWidth = intervalLayout ? contentWidth : contentWidth - 4;
-        var minimumValueHeight = getEffectiveFontHeight(dc, Graphics.FONT_MEDIUM)
-            + (firstValueBoxed ? 6 : 0);
-        if (hasSecondValue) {
-            var secondMinimumHeight = getEffectiveFontHeight(dc, Graphics.FONT_MEDIUM)
-                + (secondValueBoxed ? 6 : 0);
-            if (secondMinimumHeight > minimumValueHeight) {
-                minimumValueHeight = secondMinimumHeight;
-            }
-        }
-
-        var showLabel = getEffectiveFontHeight(dc, Graphics.FONT_XTINY)
-            + minimumValueHeight <= usableHeight;
-        var labelFont = Graphics.FONT_SMALL;
-        if (width < 140 || height < 100) {
-            labelFont = Graphics.FONT_XTINY;
-        } else if (width < 200 || height < 150) {
-            labelFont = Graphics.FONT_TINY;
-        }
-        if (dc.getTextWidthInPixels(title, labelFont) > contentWidth - 4) {
-            labelFont = Graphics.FONT_XTINY;
-        }
-
-        var labelHeight = dc.getFontHeight(labelFont);
-        if (showLabel
-                && getEffectiveFontHeight(dc, labelFont) + minimumValueHeight > usableHeight) {
-            labelFont = Graphics.FONT_XTINY;
-            labelHeight = dc.getFontHeight(labelFont);
-        }
-
-        var valueAreaTop = topMargin;
-        var valueAreaHeight = usableHeight;
-        var firstFont = Graphics.FONT_MEDIUM;
-        var secondFont = Graphics.FONT_MEDIUM;
-        if (showLabel) {
-            valueAreaTop = topMargin + labelHeight;
-            valueAreaHeight = height - bottomMargin - valueAreaTop;
-        }
-
-        firstFont = getDisplayValueFont(
+        var firstValueWidth = intervalLayout
+            ? contentWidth
+            : contentWidth - HORIZONTAL_TEXT_PADDING;
+        var effectiveLabelFont = resolveLabelFont(
             dc,
+            title,
             firstValue.toString(),
             secondValue.toString(),
             separatorText,
-            firstValueWidth,
-            valueAreaHeight,
-            intervalLayout,
-            firstValueBoxed
+            contentWidth,
+            usableHeight,
+            intervalLayout
         );
-        if (intervalLayout) {
-            secondFont = firstFont;
-        }
-
-                if (showLabel) {
-            var smallestValueFontHeight = getEffectiveFontHeight(dc, firstFont);
-            if (hasSecondValue
-                    && getEffectiveFontHeight(dc, secondFont) < smallestValueFontHeight) {
-                smallestValueFontHeight = getEffectiveFontHeight(dc, secondFont);
-            }
-            if (labelFont == Graphics.FONT_SMALL
-                    && getEffectiveFontHeight(dc, labelFont) >= smallestValueFontHeight) {
-                labelFont = Graphics.FONT_TINY;
-                labelHeight = dc.getFontHeight(labelFont);
-            }
-            if (labelFont == Graphics.FONT_TINY
-                    && getEffectiveFontHeight(dc, labelFont) >= smallestValueFontHeight) {
-                labelFont = Graphics.FONT_XTINY;
-                labelHeight = dc.getFontHeight(labelFont);
-            }
-            if (getEffectiveFontHeight(dc, labelFont) >= smallestValueFontHeight) {
-                showLabel = false;
-            }
-        }
-
-        if (showLabel) {
-            valueAreaTop = topMargin + labelHeight;
-            valueAreaHeight = height - bottomMargin - valueAreaTop;
-        } else {
-            valueAreaTop = topMargin;
-            valueAreaHeight = usableHeight;
-        }
-
-        firstFont = getDisplayValueFont(
-            dc,
-            firstValue.toString(),
-            secondValue.toString(),
-            separatorText,
-            firstValueWidth,
-            valueAreaHeight,
-            intervalLayout,
-            firstValueBoxed
-        );
-        if (intervalLayout) {
-            secondFont = firstFont;
-        }
-
-        if (showLabel) {
-            var finalSmallestValueFontHeight = getEffectiveFontHeight(dc, firstFont);
-            if (hasSecondValue
-                    && getEffectiveFontHeight(dc, secondFont) < finalSmallestValueFontHeight) {
-                finalSmallestValueFontHeight = getEffectiveFontHeight(dc, secondFont);
-            }
-            if (labelFont == Graphics.FONT_SMALL
-                    && getEffectiveFontHeight(dc, labelFont) >= finalSmallestValueFontHeight) {
-                labelFont = Graphics.FONT_TINY;
-                labelHeight = dc.getFontHeight(labelFont);
-            }
-            if (labelFont == Graphics.FONT_TINY
-                    && getEffectiveFontHeight(dc, labelFont) >= finalSmallestValueFontHeight) {
-                labelFont = Graphics.FONT_XTINY;
-                labelHeight = dc.getFontHeight(labelFont);
-            }
-            if (getEffectiveFontHeight(dc, labelFont) >= finalSmallestValueFontHeight) {
-                showLabel = false;
-                valueAreaTop = topMargin;
-                valueAreaHeight = usableHeight;
-                firstFont = getDisplayValueFont(
-                    dc,
-                    firstValue.toString(),
-                    secondValue.toString(),
-                    separatorText,
-                    firstValueWidth,
-                    valueAreaHeight,
-                    intervalLayout,
-                    firstValueBoxed
+        if (displayMode == 2 && isMultiStepWorkout) {
+            var totalLabelFont = resolveLabelFont(
+                dc,
+                config.getDefaultTag(),
+                lapCounter.toString(),
+                "",
+                "",
+                contentWidth,
+                usableHeight,
+                false
+            );
+            var intervalLabelFont = resolveLabelFont(
+                dc,
+                config.getDoneTag() + "/" + config.getLeftTag(),
+                workoutStepLapCounter.toString(),
+                workoutStepLapsLeft.toString(),
+                config.getSeparatorTag(),
+                contentWidth,
+                usableHeight,
+                true
+            );
+            if (totalLabelFont == null || intervalLabelFont == null) {
+                effectiveLabelFont = null;
+            } else {
+                effectiveLabelFont = getSmallerLabelFont(
+                    totalLabelFont as Graphics.FontType,
+                    intervalLabelFont as Graphics.FontType
                 );
-                if (intervalLayout) {
-                    secondFont = firstFont;
-                }
             }
         }
+
+        var showLabel = effectiveLabelFont != null;
+        var labelFont = Graphics.FONT_XTINY;
+        var reservedLabelHeight = 0;
+        if (showLabel) {
+            labelFont = effectiveLabelFont as Graphics.FontType;
+            reservedLabelHeight = getEffectiveFontHeight(dc, labelFont)
+                + LABEL_BOTTOM_PADDING;
+        }
+        var valueAreaTop = topMargin + reservedLabelHeight;
+        var valueAreaHeight = usableHeight - reservedLabelHeight;
+        var firstFont = getDisplayValueFont(
+            dc,
+            firstValue.toString(),
+            secondValue.toString(),
+            separatorText,
+            firstValueWidth,
+            valueAreaHeight,
+            intervalLayout,
+            false
+        );
 
         if (showLabel) {
             dc.drawText(
@@ -608,10 +548,75 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 contentCenterX,
                 valueCenterY,
                 firstFont,
-                firstValueBoxed,
+                false,
                 frameColor
             );
         }
+    }
+
+    function resolveLabelFont(
+        dc as Graphics.Dc,
+        title as Lang.String,
+        firstText as Lang.String,
+        secondText as Lang.String,
+        separatorText as Lang.String,
+        contentWidth as Lang.Number,
+        usableHeight as Lang.Number,
+        intervalLayout as Lang.Boolean
+    ) as Graphics.FontType? {
+        var labelCandidates = [
+            Graphics.FONT_SMALL,
+            Graphics.FONT_TINY,
+            Graphics.FONT_XTINY
+        ];
+        var firstValueWidth = intervalLayout
+            ? contentWidth
+            : contentWidth - HORIZONTAL_TEXT_PADDING;
+        for (var i = 0; i < labelCandidates.size(); i += 1) {
+            var candidateLabel = labelCandidates[i] as Graphics.FontType;
+            if (dc.getTextWidthInPixels(title, candidateLabel)
+                    > contentWidth - HORIZONTAL_TEXT_PADDING) {
+                continue;
+            }
+            var labelEffectiveHeight = getEffectiveFontHeight(dc, candidateLabel);
+            var reservedLabelHeight = labelEffectiveHeight + LABEL_BOTTOM_PADDING;
+            var candidateValueFont = getDisplayValueFont(
+                dc,
+                firstText,
+                secondText,
+                separatorText,
+                firstValueWidth,
+                usableHeight - reservedLabelHeight,
+                intervalLayout,
+                false
+            );
+            if (candidateValueFont != Graphics.FONT_MEDIUM
+                    && labelEffectiveHeight
+                        <= (getEffectiveFontHeight(dc, candidateValueFont)
+                            * LABEL_VALUE_MAX_HEIGHT_RATIO).toNumber()) {
+                return candidateLabel;
+            }
+        }
+        return null;
+    }
+
+    function getSmallerLabelFont(
+        firstFont as Graphics.FontType,
+        otherLabelFont as Graphics.FontType
+    ) as Graphics.FontType {
+        var labelCandidates = [
+            Graphics.FONT_SMALL,
+            Graphics.FONT_TINY,
+            Graphics.FONT_XTINY
+        ];
+        var smallerFont = Graphics.FONT_SMALL;
+        for (var i = 0; i < labelCandidates.size(); i += 1) {
+            var candidateLabel = labelCandidates[i] as Graphics.FontType;
+            if (candidateLabel == firstFont || candidateLabel == otherLabelFont) {
+                smallerFont = candidateLabel;
+            }
+        }
+        return smallerFont;
     }
 
     function getDisplayValueFont(
@@ -645,29 +650,24 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         maxHeight as Lang.Number,
         boxed as Lang.Boolean
     ) as Graphics.FontType {
-        var frameSize = boxed ? 6 : 0;
-        var font = Graphics.FONT_NUMBER_THAI_HOT;
-        if (dc.getTextWidthInPixels(text, font) + frameSize + 4 > maxWidth
-                || getEffectiveFontHeight(dc, font) + frameSize > maxHeight) {
-            font = Graphics.FONT_NUMBER_HOT;
+        var frameSize = boxed ? BOX_EXTRA_SIZE : 0;
+        var fontCandidates = [
+            Graphics.FONT_NUMBER_THAI_HOT,
+            Graphics.FONT_NUMBER_HOT,
+            Graphics.FONT_NUMBER_MEDIUM,
+            Graphics.FONT_NUMBER_MILD,
+            Graphics.FONT_LARGE,
+            Graphics.FONT_MEDIUM
+        ];
+        for (var i = 0; i < fontCandidates.size(); i += 1) {
+            var candidateFont = fontCandidates[i] as Graphics.FontType;
+            if (dc.getTextWidthInPixels(text, candidateFont)
+                        + frameSize + HORIZONTAL_TEXT_PADDING <= maxWidth
+                    && getEffectiveFontHeight(dc, candidateFont) + frameSize <= maxHeight) {
+                return candidateFont;
+            }
         }
-        if (dc.getTextWidthInPixels(text, font) + frameSize + 4 > maxWidth
-                || getEffectiveFontHeight(dc, font) + frameSize > maxHeight) {
-            font = Graphics.FONT_NUMBER_MEDIUM;
-        }
-        if (dc.getTextWidthInPixels(text, font) + frameSize + 4 > maxWidth
-                || getEffectiveFontHeight(dc, font) + frameSize > maxHeight) {
-            font = Graphics.FONT_NUMBER_MILD;
-        }
-        if (dc.getTextWidthInPixels(text, font) + frameSize + 4 > maxWidth
-                || getEffectiveFontHeight(dc, font) + frameSize > maxHeight) {
-            font = Graphics.FONT_LARGE;
-        }
-        if (dc.getTextWidthInPixels(text, font) + frameSize + 4 > maxWidth
-                || getEffectiveFontHeight(dc, font) + frameSize > maxHeight) {
-            font = Graphics.FONT_MEDIUM;
-        }
-        return font;
+        return Graphics.FONT_MEDIUM;
     }
 
     function getIntervalValueFont(
@@ -678,63 +678,29 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         maxWidth as Lang.Number,
         maxHeight as Lang.Number
     ) as Graphics.FontType {
-        var font = Graphics.FONT_NUMBER_THAI_HOT;
-        if (!intervalLayoutFits(
-                dc,
-                doneText,
-                separatorText,
-                leftText,
-                font,
-                maxWidth,
-                maxHeight
-            )) {
-            font = Graphics.FONT_NUMBER_HOT;
+        var fontCandidates = [
+            Graphics.FONT_NUMBER_THAI_HOT,
+            Graphics.FONT_NUMBER_HOT,
+            Graphics.FONT_NUMBER_MEDIUM,
+            Graphics.FONT_NUMBER_MILD,
+            Graphics.FONT_LARGE,
+            Graphics.FONT_MEDIUM
+        ];
+        for (var i = 0; i < fontCandidates.size(); i += 1) {
+            var candidateFont = fontCandidates[i] as Graphics.FontType;
+            if (intervalLayoutFits(
+                    dc,
+                    doneText,
+                    separatorText,
+                    leftText,
+                    candidateFont,
+                    maxWidth,
+                    maxHeight
+                )) {
+                return candidateFont;
+            }
         }
-        if (!intervalLayoutFits(
-                dc,
-                doneText,
-                separatorText,
-                leftText,
-                font,
-                maxWidth,
-                maxHeight
-            )) {
-            font = Graphics.FONT_NUMBER_MEDIUM;
-        }
-        if (!intervalLayoutFits(
-                dc,
-                doneText,
-                separatorText,
-                leftText,
-                font,
-                maxWidth,
-                maxHeight
-            )) {
-            font = Graphics.FONT_NUMBER_MILD;
-        }
-        if (!intervalLayoutFits(
-                dc,
-                doneText,
-                separatorText,
-                leftText,
-                font,
-                maxWidth,
-                maxHeight
-            )) {
-            font = Graphics.FONT_LARGE;
-        }
-        if (!intervalLayoutFits(
-                dc,
-                doneText,
-                separatorText,
-                leftText,
-                font,
-                maxWidth,
-                maxHeight
-            )) {
-            font = Graphics.FONT_MEDIUM;
-        }
-        return font;
+        return Graphics.FONT_MEDIUM;
     }
 
     function intervalLayoutFits(
@@ -747,19 +713,17 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         maxHeight as Lang.Number
     ) as Lang.Boolean {
         var hasSeparator = separatorText.length() > 0;
-        var frameSize = 6;
+        var frameSize = BOX_EXTRA_SIZE;
         var valueHeight = getEffectiveFontHeight(dc, valueFont) + frameSize;
-                if (!hasSeparator) {
-            var minGap = 8;
+        if (!hasSeparator) {
             var totalPairWidth = dc.getTextWidthInPixels(doneText, valueFont)
-                + minGap
+                + MIN_PAIR_GAP
                 + dc.getTextWidthInPixels(leftText, valueFont)
-                + frameSize + 4;
+                + frameSize + HORIZONTAL_TEXT_PADDING;
             return totalPairWidth <= maxWidth && valueHeight <= maxHeight;
         }
 
-
-        var gap = 6;
+        var gap = SEPARATOR_GAP;
         var separatorWidth = 0;
         var separatorHeight = 0;
         var separatorFont = getSeparatorFont(valueFont);
@@ -770,7 +734,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             + widthBetweenValues
             + dc.getTextWidthInPixels(leftText, valueFont)
             + frameSize
-            + 4;
+            + HORIZONTAL_TEXT_PADDING;
         return totalWidth <= maxWidth
             && valueHeight <= maxHeight
             && separatorHeight <= maxHeight;
@@ -785,14 +749,14 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 || font == Graphics.FONT_NUMBER_HOT
                 || font == Graphics.FONT_NUMBER_MEDIUM
                 || font == Graphics.FONT_NUMBER_MILD) {
-            return (fontHeight * 0.64).toNumber();
+            return (fontHeight * NUMBER_FONT_HEIGHT_RATIO).toNumber();
         }
         if (font == Graphics.FONT_LARGE
                 || font == Graphics.FONT_MEDIUM
                 || font == Graphics.FONT_SMALL
                 || font == Graphics.FONT_TINY
                 || font == Graphics.FONT_XTINY) {
-            return (fontHeight * 0.80).toNumber();
+            return (fontHeight * TEXT_FONT_HEIGHT_RATIO).toNumber();
         }
         return fontHeight;
     }
@@ -825,17 +789,19 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var hasSeparator = separatorText.length() > 0;
         if (!hasSeparator) {
             var pairDoneWidth = dc.getTextWidthInPixels(doneText, valueFont);
-            var pairFrameWidth = dc.getTextWidthInPixels(leftText, valueFont) + 6;
+            var pairFrameWidth = dc.getTextWidthInPixels(leftText, valueFont)
+                + BOX_EXTRA_SIZE;
             var pairGap = ((contentWidth - pairDoneWidth - pairFrameWidth) / 3).toNumber();
-            var maxPairGap = (dc.getFontHeight(valueFont) * 0.7).toNumber();
-            if (maxPairGap > 48) {
-                maxPairGap = 48;
+            var maxPairGap = (dc.getFontHeight(valueFont)
+                * PAIR_GAP_HEIGHT_RATIO).toNumber();
+            if (maxPairGap > MAX_PAIR_GAP) {
+                maxPairGap = MAX_PAIR_GAP;
             }
             if (pairGap > maxPairGap) {
                 pairGap = maxPairGap;
             }
-            if (pairGap < 8) {
-                pairGap = 8;
+            if (pairGap < MIN_PAIR_GAP) {
+                pairGap = MIN_PAIR_GAP;
             }
             var pairWidth = pairDoneWidth + pairGap + pairFrameWidth;
             var pairLeft = centerX - pairWidth / 2;
@@ -868,8 +834,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var separatorFont = getSeparatorFont(valueFont);
         var separatorWidth = dc.getTextWidthInPixels(separatorText, separatorFont);
         var leftWidth = dc.getTextWidthInPixels(leftText, valueFont);
-        var frameWidth = leftWidth + 6;
-        var gap = 6;
+        var frameWidth = leftWidth + BOX_EXTRA_SIZE;
+        var gap = SEPARATOR_GAP;
         var totalWidth = doneWidth + gap + separatorWidth + gap + frameWidth;
         var groupLeft = centerX - totalWidth / 2;
         var doneCenterX = groupLeft + doneWidth / 2;
@@ -919,7 +885,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         frameColor as Graphics.ColorType
     ) as Void {
         var text = value.toString();
-        var padding = boxed ? 3 : 0;
+        var padding = boxed ? BOX_PADDING : 0;
+        var boxExtraSize = boxed ? BOX_EXTRA_SIZE : 0;
         var textWidth = dc.getTextWidthInPixels(text, font);
         var textHeight = getEffectiveFontHeight(dc, font);
         var textBackgroundColor = getBackgroundColor();
@@ -932,8 +899,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             dc.drawRectangle(
                 centerX - textWidth / 2 - padding,
                 centerY - textHeight / 2 - padding,
-                textWidth + padding * 2,
-                textHeight + padding * 2
+                textWidth + boxExtraSize,
+                textHeight + boxExtraSize
             );
         }
 
