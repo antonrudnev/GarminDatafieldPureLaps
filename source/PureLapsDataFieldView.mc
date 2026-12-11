@@ -413,6 +413,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var intervalLayout = isWorkoutInterval;
         var firstValue = intervalLayout ? workoutStepLapCounter : lapCounter;
         var secondValue = workoutStepLapsLeft;
+        var firstText = firstValue.toString();
+        var secondText = secondValue < 0 ? "-" : secondValue.toString();
         var separatorText = intervalLayout ? config.getSeparatorTag() : "";
         var firstValueWidth = intervalLayout
             ? contentWidth
@@ -422,8 +424,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             effectiveLabelFont = resolveLabelFont(
                 dc,
                 title,
-                firstValue.toString(),
-                secondValue.toString(),
+                firstText,
+                secondText,
                 separatorText,
                 contentWidth,
                 usableHeight,
@@ -444,7 +446,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 dc,
                 config.getDoneTag() + "/" + config.getLeftTag(),
                 workoutStepLapCounter.toString(),
-                workoutStepLapsLeft.toString(),
+                secondText,
                 config.getSeparatorTag(),
                 contentWidth,
                 usableHeight,
@@ -470,8 +472,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var valueAreaHeight = usableHeight - reservedLabelHeight;
         var firstFont = getDisplayValueFont(
             dc,
-            firstValue.toString(),
-            secondValue.toString(),
+            firstText,
+            secondText,
             separatorText,
             firstValueWidth,
             valueAreaHeight,
@@ -492,23 +494,26 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         if (intervalLayout) {
             drawIntervalValues(
                 dc,
-                firstValue,
+                firstText,
                 config.getSeparatorTag(),
-                secondValue,
+                secondText,
                 contentCenterX,
                 valueCenterY,
                 firstFont,
-                frameColor
+                frameColor,
+                foregroundColor
             );
         } else {
             drawLapValue(
                 dc,
-                firstValue,
+                firstText,
+                dc.getTextWidthInPixels(firstText, firstFont),
                 contentCenterX,
                 valueCenterY,
                 firstFont,
                 false,
-                frameColor
+                frameColor,
+                foregroundColor
             );
         }
     }
@@ -703,138 +708,96 @@ class PureLapsDataFieldView extends WatchUi.DataField {
 
     function drawIntervalValues(
         dc as Graphics.Dc,
-        doneValue as Lang.Number,
+        doneText as Lang.String,
         separatorText as Lang.String,
-        leftValue as Lang.Number,
+        leftText as Lang.String,
         centerX as Lang.Number,
         centerY as Lang.Number,
         valueFont as Graphics.FontType,
-        frameColor as Graphics.ColorType
+        frameColor as Graphics.ColorType,
+        textColor as Graphics.ColorType
     ) as Void {
-        var doneText = doneValue.toString();
-        var leftText = leftValue < 0 ? "-" : leftValue.toString();
-        var hasSeparator = separatorText.length() > 0;
-        if (!hasSeparator) {
-            var pairDoneWidth = dc.getTextWidthInPixels(doneText, valueFont);
-            var pairFrameWidth = dc.getTextWidthInPixels(leftText, valueFont)
-                + BOX_EXTRA_SIZE;
-            var pairGap = (dc.getFontHeight(valueFont) * 0.25).toNumber();
-            if (pairGap < 6) {
-                pairGap = 6;
-            }
-            var pairWidth = getIntervalGroupWidth(
-                dc,
-                doneText,
-                separatorText,
-                leftText,
-                valueFont
-            );
-            var pairLeft = centerX - pairWidth / 2;
-            var pairDoneCenterX = pairLeft + pairDoneWidth / 2;
-            var pairLeftCenterX = pairLeft + pairDoneWidth + pairGap
-                + pairFrameWidth / 2;
-
-            drawLapValue(
-                dc,
-                doneValue,
-                pairDoneCenterX,
-                centerY,
-                valueFont,
-                false,
-                frameColor
-            );
-            drawLapValue(
-                dc,
-                leftValue,
-                pairLeftCenterX,
-                centerY,
-                valueFont,
-                true,
-                frameColor
-            );
-            return;
-        }
-
         var doneWidth = dc.getTextWidthInPixels(doneText, valueFont);
-        var separatorFont = getSeparatorFont(valueFont);
-        var separatorWidth = dc.getTextWidthInPixels(separatorText, separatorFont);
         var leftWidth = dc.getTextWidthInPixels(leftText, valueFont);
         var frameWidth = leftWidth + BOX_EXTRA_SIZE;
+        var hasSeparator = separatorText.length() > 0;
         var gap = 6;
-        var totalWidth = getIntervalGroupWidth(
-            dc,
-            doneText,
-            separatorText,
-            leftText,
-            valueFont
-        );
+        var separatorFont = valueFont;
+        var separatorWidth = 0;
+        var middleWidth = 0;
+        if (hasSeparator) {
+            separatorFont = getSeparatorFont(valueFont);
+            separatorWidth = dc.getTextWidthInPixels(separatorText, separatorFont);
+            middleWidth = gap + separatorWidth + gap;
+        } else {
+            middleWidth = (dc.getFontHeight(valueFont) * 0.25).toNumber();
+            if (middleWidth < 6) {
+                middleWidth = 6;
+            }
+        }
+        var totalWidth = doneWidth + middleWidth + frameWidth;
         var groupLeft = centerX - totalWidth / 2;
-        var doneCenterX = groupLeft + doneWidth / 2;
-        var separatorCenterX = groupLeft + doneWidth + gap + separatorWidth / 2;
-        var leftCenterX = groupLeft + doneWidth + gap + separatorWidth
-            + gap + frameWidth / 2;
-        var textBackgroundColor = getBackgroundColor();
-        var textColor = textBackgroundColor == Graphics.COLOR_BLACK
-            ? Graphics.COLOR_WHITE
-            : Graphics.COLOR_BLACK;
+        var doneCenterX = groupLeft + doneWidth / 2;        
+        var leftCenterX = groupLeft + doneWidth + middleWidth + frameWidth / 2;
 
         drawLapValue(
             dc,
-            doneValue,
+            doneText,
+            doneWidth,
             doneCenterX,
             centerY,
             valueFont,
             false,
-            frameColor
+            frameColor,
+            textColor
         );
-        dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(
-            separatorCenterX,
-            centerY,
-            separatorFont,
-            separatorText,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
-        );
+        if (hasSeparator) {
+            var separatorCenterX = groupLeft + doneWidth + gap + separatorWidth / 2;
+            dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(
+                separatorCenterX,
+                centerY,
+                separatorFont,
+                separatorText,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+            );
+        }
         drawLapValue(
             dc,
-            leftValue,
+            leftText,
+            leftWidth,
             leftCenterX,
             centerY,
             valueFont,
             true,
-            frameColor
+            frameColor,
+            textColor
         );
     }
 
     function drawLapValue(
         dc as Graphics.Dc,
-        value as Lang.Number,
+        text as Lang.String,
+        textWidth as Lang.Number,
         centerX as Lang.Number,
         centerY as Lang.Number,
         font as Graphics.FontType,
         boxed as Lang.Boolean,
-        frameColor as Graphics.ColorType
+        frameColor as Graphics.ColorType,
+        textColor as Graphics.ColorType
     ) as Void {
-        var text = value < 0 ? "-" : value.toString();
-        var padding = boxed ? BOX_PADDING : 0;
-        var boxExtraSize = boxed ? BOX_EXTRA_SIZE : 0;
-        var textWidth = dc.getTextWidthInPixels(text, font);
-        var textHeight = getEffectiveFontHeight(dc, font);
-        var textBackgroundColor = getBackgroundColor();
-        var textColor = textBackgroundColor == Graphics.COLOR_BLACK
-            ? Graphics.COLOR_WHITE
-            : Graphics.COLOR_BLACK;
         if (boxed) {
+            var textHeight = getEffectiveFontHeight(dc, font);
             dc.setColor(frameColor, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(2);
             dc.drawRectangle(
-                centerX - textWidth / 2 - padding,
-                centerY - textHeight / 2 - padding,
-                textWidth + boxExtraSize,
-                textHeight + boxExtraSize
+                centerX - textWidth / 2 - BOX_PADDING,
+                centerY - textHeight / 2 - BOX_PADDING,
+                textWidth + BOX_EXTRA_SIZE,
+                textHeight + BOX_EXTRA_SIZE
             );
         }
-
+        
         dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(
             centerX,
