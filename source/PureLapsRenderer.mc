@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.WatchUi;
 
@@ -184,7 +185,7 @@ module PureLapsRenderer {
         config as PureLapsConfig,
         lapCounter as Lang.Number,
         workoutStepLapCounter as Lang.Number,
-        workoutStepLapsLeft as Lang.Number,
+        workoutStepLapsLeft as Lang.Float,
         isMultiStepWorkout as Lang.Boolean,
         layoutState as Lang.Dictionary<Lang.Symbol, Lang.Object>) as Void {
         var displayMode = config.getDisplayMode();
@@ -203,7 +204,12 @@ module PureLapsRenderer {
              ? layoutState[:doneLeftTag] as Lang.String
              : layoutState[:defaultTag] as Lang.String;
         var firstText = (isIntervalMode ? workoutStepLapCounter : lapCounter).toString();
-        var secondText = workoutStepLapsLeft < 0 ? "-" : workoutStepLapsLeft.toString();
+        var secondText = "-";
+        if (workoutStepLapsLeft == 0.0 || workoutStepLapsLeft >= 1.0) {
+            secondText = workoutStepLapsLeft.toNumber().toString();
+        } else if (workoutStepLapsLeft > 0.0) {
+            secondText = "." + Math.round(workoutStepLapsLeft * 10.0).toNumber().toString();
+        }
         var separatorText = isIntervalMode
             ? layoutState[:separatorText] as Lang.String
             : "";

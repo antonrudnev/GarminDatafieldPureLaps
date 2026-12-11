@@ -23,7 +23,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     hidden var workoutStepStartDistance as Lang.Float = 0.0;
     hidden var workoutStepStartTime as Lang.Number = 0;
     hidden var workoutStepLapCounter as Lang.Number = 0;
-    hidden var workoutStepLapsLeft as Lang.Number = 0;
+    hidden var workoutStepLapsLeft as Lang.Float = 0.0;
     hidden var isMultiStepWorkout as Lang.Boolean = false;
     hidden var workoutStepInitialized as Lang.Boolean = false;
     hidden var layoutState as Lang.Dictionary<Lang.Symbol, Lang.Object>? = null;
@@ -39,9 +39,10 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         if (config.getDemoMode()) {
             wasDemoMode = true;
             var demoStep = (System.getTimer() / 4000) % 5;
+            var demoValues = [5.0, 4.0, 2.0, 1.0, 0.7] as Lang.Array<Lang.Float>;
             lapCounter = 14 + demoStep;
             workoutStepLapCounter = 3 + demoStep;
-            workoutStepLapsLeft = 5 - demoStep;
+            workoutStepLapsLeft = demoValues[demoStep];
             isMultiStepWorkout = true;
             return;
         } else if (wasDemoMode) {
@@ -62,7 +63,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             updateGpsLapTracking(currentLocation, elapsed, timer, accuracy, config);
             updateRemainingLaps(timer, elapsed, info.currentSpeed);
         } else {
-            workoutStepLapsLeft = 0;
+            workoutStepLapsLeft = 0.0;
         }
     }
 
@@ -150,7 +151,6 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                     timeAtMark = timer;
                 } else if (elapsed - distanceAtMark >= config.getMaxLapDistance()) {
                     markLocation = null;
-                    workoutStepLapsLeft = 0;
                 }
             }
         }
@@ -168,11 +168,16 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             effectiveLapDist = savedAvgLapDistance;
         }
 
-        workoutStepLapsLeft = 0;
         if (workoutStepDurationTime <= 0.0
                 && workoutStepDurationDistance <= 0.0) {
-            workoutStepLapsLeft = -1;
-        } else if (workoutStepDurationTime > 0.0) {
+            workoutStepLapsLeft = -1.0;
+            return;
+        }
+
+        var rawLaps = 0.0;
+        var hasLapEstimate = false;
+
+        if (workoutStepDurationTime > 0.0) {
             var elapsedStepSec = (timer - workoutStepStartTime).toFloat() / 1000.0;
             var remainingStepTime = workoutStepDurationTime - elapsedStepSec;
             if (remainingStepTime < 0.0) {
@@ -180,9 +185,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             }
 
             if (workoutStepLapCounter >= 1 && lastLapTime > 0.0) {
-                workoutStepLapsLeft = Math.ceil(
-                    remainingStepTime / lastLapTime
-                ).toNumber();
+                rawLaps = remainingStepTime / lastLapTime;
+                hasLapEstimate = true;
             } else if (effectiveLapDist > 0.0) {
                 var stepSpeed = 0.0;
                 if (elapsedStepSec >= 5.0) {
@@ -192,9 +196,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                     stepSpeed = currentSpeed as Lang.Float;
                 }
                 if (stepSpeed > 0.0) {
-                    workoutStepLapsLeft = Math.ceil(
-                        (stepSpeed * remainingStepTime) / effectiveLapDist
-                    ).toNumber();
+                    rawLaps = (stepSpeed * remainingStepTime) / effectiveLapDist;
+                    hasLapEstimate = true;
                 }
             }
         } else if (workoutStepDurationDistance > 0.0
@@ -204,9 +207,30 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             if (remainingStepDistance < 0.0) {
                 remainingStepDistance = 0.0;
             }
-            workoutStepLapsLeft = Math.ceil(
-                remainingStepDistance / effectiveLapDist
-            ).toNumber();
+            rawLaps = remainingStepDistance / effectiveLapDist;
+            hasLapEstimate = true;
+        }
+
+        if (!hasLapEstimate) {
+            workoutStepLapsLeft = -1.0;
+            return;
+        }
+
+        if (rawLaps <= 0.0) {
+            workoutStepLapsLeft = 0.0;
+        } else if (rawLaps < 1.0) {
+            workoutStepLapsLeft = Math.ceil(rawLaps * 10.0).toFloat() / 10.0;
+        } else {
+            var roundedCeil = Math.ceil(rawLaps).toFloat();
+            if (workoutStepDurationDistance > 0.0) {
+                workoutStepLapsLeft = roundedCeil;
+            } else if (workoutStepDurationTime > 0.0) {
+                if (timer == timeAtMark
+                        || workoutStepLapsLeft <= 0.0
+                        || workoutStepLapsLeft < 2.0) {
+                    workoutStepLapsLeft = roundedCeil;
+                }
+            }
         }
     }
 
@@ -264,7 +288,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         workoutStepDurationTime = 0.0;
         workoutStepDurationDistance = 0.0;
         workoutStepLapCounter = 0;
-        workoutStepLapsLeft = 0;
+        workoutStepLapsLeft = 0.0;
     }
 
     function onTimerStop() as Void {
@@ -329,7 +353,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         isUsingSavedTrack = false;
         matchedTrackIndex = -1;
         workoutStepLapCounter = 0;
-        workoutStepLapsLeft = 0;
+        workoutStepLapsLeft = 0.0;
         workoutStepDurationTime = 0.0;
         workoutStepDurationDistance = 0.0;
         workoutStepStartDistance = 0.0;
