@@ -23,11 +23,6 @@ class PureLapsConfig {
     }
 
     function load() as Void {
-        doneTag = "DONE";
-        leftTag = "LEFT";
-        separatorTag = "";
-        frameColor = Graphics.COLOR_RED;
-
         var value = Application.Properties.getValue("DefaultTag");
         if (value instanceof Lang.String) {
             defaultTag = value as Lang.String;
@@ -100,7 +95,6 @@ class PureLapsConfig {
             trackSearchRadius = value as Lang.Number;
         }
 
-        displayMode = 0;
         value = Application.Properties.getValue("DisplayMode");
         if (value instanceof Lang.Number) {
             displayMode = value as Lang.Number;
@@ -109,7 +103,6 @@ class PureLapsConfig {
             }
         }
 
-        rotationIntervalSec = 3;
         value = Application.Properties.getValue("RotationIntervalSec");
         if (value instanceof Lang.Number) {
             rotationIntervalSec = value as Lang.Number;
@@ -120,7 +113,6 @@ class PureLapsConfig {
             }
         }
 
-        demoMode = false;
         value = Application.Properties.getValue("DemoMode");
         if (value instanceof Lang.Boolean) {
             demoMode = value as Lang.Boolean;
@@ -187,12 +179,10 @@ class PureLapsConfig {
 
 class PureLapsDataFieldApp extends Application.AppBase {
     hidden var config as PureLapsConfig;
-    hidden var initialView as PureLapsDataFieldView?;
 
     function initialize() {
         AppBase.initialize();
         config = new PureLapsConfig();
-        initialView = null;
     }
 
     // onStart() is called on application start up
@@ -209,8 +199,7 @@ class PureLapsDataFieldApp extends Application.AppBase {
 
     // Return the initial view of your application here
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        initialView = new PureLapsDataFieldView();
-        return [ initialView ];
+        return [ new PureLapsDataFieldView() ];
     }
 
     function getConfig() as PureLapsConfig {

@@ -5,7 +5,6 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.Position;
 import Toybox.System;
-import Toybox.Time;
 import Toybox.WatchUi;
 
 class PureLapsDataFieldView extends WatchUi.DataField {
@@ -16,8 +15,22 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     hidden const LABEL_VALUE_MAX_HEIGHT_RATIO as Lang.Float = 0.72;
     hidden const OBSCURE_VERTICAL_RATIO as Lang.Float = 0.18;
     hidden const OBSCURE_HORIZONTAL_RATIO as Lang.Float = 0.16;
+    hidden const VALUE_FONTS as Lang.Array<Graphics.FontType> = [
+        Graphics.FONT_NUMBER_THAI_HOT,
+        Graphics.FONT_NUMBER_HOT,
+        Graphics.FONT_NUMBER_MEDIUM,
+        Graphics.FONT_NUMBER_MILD,
+        Graphics.FONT_LARGE,
+        Graphics.FONT_MEDIUM
+    ];
+    hidden const LABEL_FONTS as Lang.Array<Graphics.FontType> = [
+        Graphics.FONT_SMALL,
+        Graphics.FONT_TINY,
+        Graphics.FONT_XTINY
+    ];
 
     hidden var markLocation as Position.Location? = null;
+    hidden var lastLocation as Position.Location? = null;
     hidden var distanceAtMark as Lang.Float = 0.0;
     hidden var timeAtMark as Lang.Number = 0;
     hidden var lapCounter as Lang.Number = 0;
@@ -33,11 +46,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     hidden var workoutStepLapCounter as Lang.Number = 0;
     hidden var workoutStepLapsLeft as Lang.Number = 0;
     hidden var isMultiStepWorkout as Lang.Boolean = false;
-    hidden var completedWorkoutSteps as Lang.Number = 0;
     hidden var workoutStepInitialized as Lang.Boolean = false;
-    hidden var workoutStepName as Lang.String = "";
-    hidden var workoutStepDurationType as Lang.Number = -1;
-    hidden var workoutStepDurationValue as Lang.Float = -1.0;
 
     function initialize() {
         DataField.initialize();
@@ -61,16 +70,14 @@ class PureLapsDataFieldView extends WatchUi.DataField {
 
         updateWorkoutStep(timerTime, elapsedDistance);
 
-        var elapsed = elapsedDistance == null
-            ? 0.0
-            : elapsedDistance as Lang.Float;
-        var timer = timerTime == null
-            ? 0
-            : timerTime as Lang.Number;
         if (timerTime != null && elapsedDistance != null) {
+            var timer = timerTime as Lang.Number;
+            var elapsed = elapsedDistance as Lang.Float;
             updateGpsLapTracking(currentLocation, elapsed, timer, accuracy, config);
+            updateRemainingLaps(timer, elapsed, info.currentSpeed);
+        } else {
+            workoutStepLapsLeft = 0;
         }
-        updateRemainingLaps(timerTime, elapsedDistance, info.currentSpeed);
     }
 
     function updateWorkoutStep(
@@ -80,15 +87,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         try {
             var currentStepInfo = Activity.getCurrentWorkoutStep();
             if (currentStepInfo != null) {
-                var hasInterval = currentStepInfo.step
-                    instanceof Activity.WorkoutIntervalStep;
-
-                var nextStepInfo = Activity.getNextWorkoutStep();
-                var hasNextStep = nextStepInfo != null
-                    && nextStepInfo != currentStepInfo;
-                isMultiStepWorkout = hasInterval
-                    || hasNextStep
-                    || completedWorkoutSteps > 0;
+                isMultiStepWorkout = true;
 
                 var workoutStep = currentStepInfo.step;
                 if (workoutStep instanceof Activity.WorkoutIntervalStep) {
@@ -103,45 +102,24 @@ class PureLapsDataFieldView extends WatchUi.DataField {
 
                 var durationType = workoutStep.durationType;
                 var durationValue = workoutStep.durationValue;
-                var durationValueForIdentity = -1.0;
-                if (durationValue != null) {
-                    durationValueForIdentity = durationValue.toFloat();
-                }
-                var stepName = currentStepInfo.name == null
-                    ? ""
-                    : currentStepInfo.name as Lang.String;
-                var stepChanged = !workoutStepInitialized
-                    || workoutStepName != stepName
-                    || workoutStepDurationType != durationType
-                    || workoutStepDurationValue != durationValueForIdentity;
-                if (stepChanged) {
-                    workoutStepLapCounter = 0;
-                    workoutStepLapsLeft = 0;
+                if (!workoutStepInitialized) {
                     workoutStepStartTime = timerTime == null
                         ? 0
                         : timerTime as Lang.Number;
                     workoutStepStartDistance = elapsedDistance == null
                         ? 0.0
                         : elapsedDistance as Lang.Float;
-                    workoutStepDurationTime = 0.0;
-                    workoutStepDurationDistance = 0.0;
                     workoutStepInitialized = true;
-                    workoutStepName = stepName;
-                    workoutStepDurationType = durationType;
-                    workoutStepDurationValue = durationValueForIdentity;
                 }
 
-                if (durationValue != null
-                        && durationType == Activity.WORKOUT_STEP_DURATION_TIME) {
-                    workoutStepDurationTime = durationValue.toFloat();
-                    workoutStepDurationDistance = 0.0;
-                } else if (durationValue != null
-                        && durationType == Activity.WORKOUT_STEP_DURATION_DISTANCE) {
-                    workoutStepDurationDistance = durationValue.toFloat();
-                    workoutStepDurationTime = 0.0;
-                } else {
-                    workoutStepDurationTime = 0.0;
-                    workoutStepDurationDistance = 0.0;
+                workoutStepDurationTime = 0.0;
+                workoutStepDurationDistance = 0.0;
+                if (durationValue != null) {
+                    if (durationType == Activity.WORKOUT_STEP_DURATION_TIME) {
+                        workoutStepDurationTime = durationValue.toFloat();
+                    } else if (durationType == Activity.WORKOUT_STEP_DURATION_DISTANCE) {
+                        workoutStepDurationDistance = durationValue.toFloat();
+                    }
                 }
             } else {
                 isMultiStepWorkout = false;
@@ -150,7 +128,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 workoutStepDurationDistance = 0.0;
             }
         } catch (ex instanceof Lang.OperationNotAllowedException) {
-            isMultiStepWorkout = isMultiStepWorkout || completedWorkoutSteps > 0;
+
         }
     }
 
@@ -161,9 +139,12 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         accuracy as Lang.Number?,
         config as PureLapsConfig
     ) as Void {
+        if (currentLocation != null) {
+            lastLocation = currentLocation;
+        }
         if (currentLocation != null && accuracy != null) {
             var locationAccuracy = accuracy as Lang.Number;
-            if (locationAccuracy >= Position.QUALITY_POOR
+            if (locationAccuracy >= Position.QUALITY_USABLE
                     && markLocation == null) {
                 markLocation = currentLocation;
                 distanceAtMark = elapsed;
@@ -190,16 +171,10 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     }
 
     function updateRemainingLaps(
-        timerTime as Lang.Number?,
-        elapsedDistance as Lang.Float?,
+        timer as Lang.Number,
+        elapsed as Lang.Float,
         currentSpeed as Lang.Float?
     ) as Void {
-        var elapsed = elapsedDistance == null
-            ? 0.0
-            : elapsedDistance as Lang.Float;
-        var timer = timerTime == null
-            ? 0
-            : timerTime as Lang.Number;
         var effectiveLapDist = 0.0;
         if (lapCounter >= 1 && totalLapDistance > 0.0) {
             effectiveLapDist = totalLapDistance / lapCounter.toFloat();
@@ -208,8 +183,10 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         }
 
         workoutStepLapsLeft = 0;
-        if (timerTime != null && elapsedDistance != null
-                && workoutStepDurationTime > 0.0) {
+        if (workoutStepDurationTime <= 0.0
+                && workoutStepDurationDistance <= 0.0) {
+            workoutStepLapsLeft = -1;
+        } else if (workoutStepDurationTime > 0.0) {
             var elapsedStepSec = (timer - workoutStepStartTime).toFloat() / 1000.0;
             var remainingStepTime = workoutStepDurationTime - elapsedStepSec;
             if (remainingStepTime < 0.0) {
@@ -234,8 +211,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                     ).toNumber();
                 }
             }
-        } else if (timerTime != null && elapsedDistance != null
-                && workoutStepDurationDistance > 0.0
+        } else if (workoutStepDurationDistance > 0.0
                 && effectiveLapDist > 0.0) {
             var remainingStepDistance = workoutStepDurationDistance
                 - (elapsed - workoutStepStartDistance);
@@ -297,7 +273,6 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     }
 
     function onWorkoutStepComplete() as Void {
-        completedWorkoutSteps += 1;
         isMultiStepWorkout = true;
         workoutStepInitialized = false;
         workoutStepDurationTime = 0.0;
@@ -307,17 +282,25 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     }
 
     function onTimerStop() as Void {
-        saveCurrentTrack();
-
         if (getApp().getConfig().getFieldReset()) {
             resetState();
         }
     }
 
     function saveCurrentTrack() as Void {
-        if (lapCounter >= 1 && markLocation != null && totalLapDistance > 0.0) {
+        if (lapCounter >= 1
+                && markLocation != null
+                && lastLocation != null
+                && totalLapDistance > 0.0) {
+            var searchRadius = getApp().getConfig().getTrackSearchRadius();
+            if (searchRadius > 0
+                    && distanceBetween(
+                        markLocation as Position.Location,
+                        lastLocation as Position.Location
+                    ) > searchRadius) {
+                return;
+            }
             var avgLapDist = totalLapDistance / lapCounter.toFloat();
-            var nowTs = Time.now().value();
             var deg = (markLocation as Position.Location).toDegrees();
             var storedTracks = Storage.getValue("SavedTracks");
             var tracks = [] as Lang.Array<Storage.ValueType>;
@@ -325,71 +308,33 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 tracks = storedTracks as Lang.Array<Storage.ValueType>;
             }
 
-            var updatedTrack = false;
             if (matchedTrackIndex >= 0 && matchedTrackIndex < tracks.size()) {
-                var matchedTrackValue = tracks[matchedTrackIndex];
-                if (matchedTrackValue instanceof Lang.Dictionary) {
-                    var matchedTrack = matchedTrackValue as Lang.Dictionary;
-                    matchedTrack.put("lat", deg[0]);
-                    matchedTrack.put("lon", deg[1]);
-                    matchedTrack.put("dist", avgLapDist);
-                    matchedTrack.put("ts", nowTs);
-                    updatedTrack = true;
-                }
+                tracks.remove(tracks[matchedTrackIndex]);
             }
-            if (!updatedTrack) {
-                var newTrack = {
-                    "lat" => deg[0],
-                    "lon" => deg[1],
-                    "dist" => avgLapDist,
-                    "ts" => nowTs
-                } as Lang.Dictionary<Storage.KeyType, Storage.ValueType>;
-                tracks.add(newTrack);
+            var newTrack = {
+                "lat" => deg[0],
+                "lon" => deg[1],
+                "dist" => avgLapDist
+            } as Lang.Dictionary<Storage.KeyType, Storage.ValueType>;
+            var updatedTracks = [] as Lang.Array<Storage.ValueType>;
+            updatedTracks.add(newTrack);
+            updatedTracks.addAll(tracks);
+            if (updatedTracks.size() > 10) {
+                updatedTracks = updatedTracks.slice(0, 10);
             }
-
-            var validTracks = [] as Lang.Array<Storage.ValueType>;
-            for (var i = 0; i < tracks.size(); i += 1) {
-                var item = tracks[i];
-                if (item instanceof Lang.Dictionary) {
-                    validTracks.add(
-                        item as Lang.Dictionary<Storage.KeyType, Storage.ValueType>
-                    );
-                }
-            }
-            for (var i = 0; i < validTracks.size(); i += 1) {
-                for (var j = i + 1; j < validTracks.size(); j += 1) {
-                    var leftTrack = validTracks[i]
-                        as Lang.Dictionary<Storage.KeyType, Storage.ValueType>;
-                    var rightTrack = validTracks[j]
-                        as Lang.Dictionary<Storage.KeyType, Storage.ValueType>;
-                    var leftTimestamp = leftTrack.get("ts");
-                    var rightTimestamp = rightTrack.get("ts");
-                    var leftTs = leftTimestamp instanceof Lang.Number
-                        ? leftTimestamp as Lang.Number
-                        : 0;
-                    var rightTs = rightTimestamp instanceof Lang.Number
-                        ? rightTimestamp as Lang.Number
-                        : 0;
-                    if (rightTs > leftTs) {
-                        validTracks[i] = rightTrack;
-                        validTracks[j] = leftTrack;
-                    }
-                }
-            }
-            if (validTracks.size() > 10) {
-                validTracks = validTracks.slice(0, 10);
-            }
-            Storage.setValue("SavedTracks", validTracks);
+            Storage.setValue("SavedTracks", updatedTracks);
         }
     }
 
     function onTimerReset() as Void {
+        saveCurrentTrack();
         resetState();
     }
 
     function resetState() as Void {
         lapCounter = 0;
         markLocation = null;
+        lastLocation = null;
         distanceAtMark = 0.0;
         timeAtMark = 0;
         lastLapTime = 0.0;
@@ -403,12 +348,8 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         workoutStepDurationDistance = 0.0;
         workoutStepStartDistance = 0.0;
         workoutStepStartTime = 0;
-        completedWorkoutSteps = 0;
         isMultiStepWorkout = false;
         workoutStepInitialized = false;
-        workoutStepName = "";
-        workoutStepDurationType = -1;
-        workoutStepDurationValue = -1.0;
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -463,8 +404,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             }
         }
         var contentWidth = width - leftMargin - rightMargin;
-        var leftInset = leftMargin;
-        var contentCenterX = leftInset + contentWidth / 2;
+        var contentCenterX = leftMargin + contentWidth / 2;
 
         dc.setColor(backgroundColor, backgroundColor);
         dc.clear();
@@ -477,17 +417,19 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var firstValueWidth = intervalLayout
             ? contentWidth
             : contentWidth - 4;
-        var effectiveLabelFont = resolveLabelFont(
-            dc,
-            title,
-            firstValue.toString(),
-            secondValue.toString(),
-            separatorText,
-            contentWidth,
-            usableHeight,
-            intervalLayout
-        );
-        if (displayMode == 2 && isMultiStepWorkout) {
+        var effectiveLabelFont = null;
+        if (!(displayMode == 2 && isMultiStepWorkout)) {
+            effectiveLabelFont = resolveLabelFont(
+                dc,
+                title,
+                firstValue.toString(),
+                secondValue.toString(),
+                separatorText,
+                contentWidth,
+                usableHeight,
+                intervalLayout
+            );
+        } else {
             var totalLabelFont = resolveLabelFont(
                 dc,
                 config.getDefaultTag(),
@@ -508,9 +450,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 usableHeight,
                 true
             );
-            if (totalLabelFont == null || intervalLabelFont == null) {
-                effectiveLabelFont = null;
-            } else {
+            if (totalLabelFont != null && intervalLabelFont != null) {
                 effectiveLabelFont = getSmallerLabelFont(
                     totalLabelFont as Graphics.FontType,
                     intervalLabelFont as Graphics.FontType
@@ -555,7 +495,6 @@ class PureLapsDataFieldView extends WatchUi.DataField {
                 firstValue,
                 config.getSeparatorTag(),
                 secondValue,
-                contentWidth,
                 contentCenterX,
                 valueCenterY,
                 firstFont,
@@ -584,11 +523,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         usableHeight as Lang.Number,
         intervalLayout as Lang.Boolean
     ) as Graphics.FontType? {
-        var labelCandidates = [
-            Graphics.FONT_SMALL,
-            Graphics.FONT_TINY,
-            Graphics.FONT_XTINY
-        ];
+        var labelCandidates = LABEL_FONTS;
         var firstValueWidth = intervalLayout
             ? contentWidth
             : contentWidth - 4;
@@ -642,11 +577,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         firstFont as Graphics.FontType,
         otherLabelFont as Graphics.FontType
     ) as Graphics.FontType {
-        var labelCandidates = [
-            Graphics.FONT_SMALL,
-            Graphics.FONT_TINY,
-            Graphics.FONT_XTINY
-        ];
+        var labelCandidates = LABEL_FONTS;
         var smallerFont = Graphics.FONT_SMALL;
         for (var i = 0; i < labelCandidates.size(); i += 1) {
             var candidateLabel = labelCandidates[i] as Graphics.FontType;
@@ -667,36 +598,26 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         intervalLayout as Lang.Boolean
     ) as Graphics.FontType {
         if (intervalLayout) {
-            return getIntervalValueFont(
-                dc,
-                firstText,
-                separatorText,
-                secondText,
-                maxWidth,
-                maxHeight
-            );
+            for (var i = 0; i < VALUE_FONTS.size(); i += 1) {
+                var candidateFont = VALUE_FONTS[i] as Graphics.FontType;
+                if (intervalLayoutFits(
+                        dc,
+                        firstText,
+                        separatorText,
+                        secondText,
+                        candidateFont,
+                        maxWidth,
+                        maxHeight
+                    )) {
+                    return candidateFont;
+                }
+            }
+            return Graphics.FONT_MEDIUM;
         }
 
-        return getValueFont(dc, firstText, maxWidth, maxHeight);
-    }
-
-    function getValueFont(
-        dc as Graphics.Dc,
-        text as Lang.String,
-        maxWidth as Lang.Number,
-        maxHeight as Lang.Number
-    ) as Graphics.FontType {
-        var fontCandidates = [
-            Graphics.FONT_NUMBER_THAI_HOT,
-            Graphics.FONT_NUMBER_HOT,
-            Graphics.FONT_NUMBER_MEDIUM,
-            Graphics.FONT_NUMBER_MILD,
-            Graphics.FONT_LARGE,
-            Graphics.FONT_MEDIUM
-        ];
-        for (var i = 0; i < fontCandidates.size(); i += 1) {
-            var candidateFont = fontCandidates[i] as Graphics.FontType;
-            if (dc.getTextWidthInPixels(text, candidateFont)
+        for (var i = 0; i < VALUE_FONTS.size(); i += 1) {
+            var candidateFont = VALUE_FONTS[i] as Graphics.FontType;
+            if (dc.getTextWidthInPixels(firstText, candidateFont)
                         + 4 <= maxWidth
                     && getEffectiveFontHeight(dc, candidateFont) <= maxHeight) {
                 return candidateFont;
@@ -705,37 +626,25 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         return Graphics.FONT_MEDIUM;
     }
 
-    function getIntervalValueFont(
+    function getIntervalGroupWidth(
         dc as Graphics.Dc,
         doneText as Lang.String,
         separatorText as Lang.String,
         leftText as Lang.String,
-        maxWidth as Lang.Number,
-        maxHeight as Lang.Number
-    ) as Graphics.FontType {
-        var fontCandidates = [
-            Graphics.FONT_NUMBER_THAI_HOT,
-            Graphics.FONT_NUMBER_HOT,
-            Graphics.FONT_NUMBER_MEDIUM,
-            Graphics.FONT_NUMBER_MILD,
-            Graphics.FONT_LARGE,
-            Graphics.FONT_MEDIUM
-        ];
-        for (var i = 0; i < fontCandidates.size(); i += 1) {
-            var candidateFont = fontCandidates[i] as Graphics.FontType;
-            if (intervalLayoutFits(
-                    dc,
-                    doneText,
-                    separatorText,
-                    leftText,
-                    candidateFont,
-                    maxWidth,
-                    maxHeight
-                )) {
-                return candidateFont;
-            }
+        valueFont as Graphics.FontType
+    ) as Lang.Number {
+        var doneWidth = dc.getTextWidthInPixels(doneText, valueFont);
+        var leftWidth = dc.getTextWidthInPixels(leftText, valueFont);
+        if (separatorText.length() > 0) {
+            var separatorFont = getSeparatorFont(valueFont);
+            var separatorWidth = dc.getTextWidthInPixels(separatorText, separatorFont);
+            return doneWidth + 6 + separatorWidth + 6 + leftWidth + BOX_EXTRA_SIZE;
         }
-        return Graphics.FONT_MEDIUM;
+        var gap = (dc.getFontHeight(valueFont) * 0.25).toNumber();
+        if (gap < 6) {
+            gap = 6;
+        }
+        return doneWidth + gap + leftWidth + BOX_EXTRA_SIZE;
     }
 
     function intervalLayoutFits(
@@ -747,30 +656,21 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         maxWidth as Lang.Number,
         maxHeight as Lang.Number
     ) as Lang.Boolean {
-        var hasSeparator = separatorText.length() > 0;
-        var frameSize = BOX_EXTRA_SIZE;
-        var valueHeight = getEffectiveFontHeight(dc, valueFont) + frameSize;
-        if (!hasSeparator) {
-            var totalPairWidth = dc.getTextWidthInPixels(doneText, valueFont)
-                + 6
-                + dc.getTextWidthInPixels(leftText, valueFont)
-                + frameSize + 4;
-            return totalPairWidth <= maxWidth && valueHeight <= maxHeight;
-        }
-
-        var gap = 6;
-        var separatorWidth = 0;
+        var valueHeight = getEffectiveFontHeight(dc, valueFont) + BOX_EXTRA_SIZE;
         var separatorHeight = 0;
-        var separatorFont = getSeparatorFont(valueFont);
-        separatorWidth = dc.getTextWidthInPixels(separatorText, separatorFont);
-        separatorHeight = getEffectiveFontHeight(dc, separatorFont);
-        var widthBetweenValues = gap + separatorWidth + gap;
-        var totalWidth = dc.getTextWidthInPixels(doneText, valueFont)
-            + widthBetweenValues
-            + dc.getTextWidthInPixels(leftText, valueFont)
-            + frameSize
-            + 4;
-        return totalWidth <= maxWidth
+        if (separatorText.length() > 0) {
+            separatorHeight = getEffectiveFontHeight(
+                dc,
+                getSeparatorFont(valueFont)
+            );
+        }
+        return getIntervalGroupWidth(
+                dc,
+                doneText,
+                separatorText,
+                leftText,
+                valueFont
+            ) + 4 <= maxWidth
             && valueHeight <= maxHeight
             && separatorHeight <= maxHeight;
     }
@@ -806,14 +706,13 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         doneValue as Lang.Number,
         separatorText as Lang.String,
         leftValue as Lang.Number,
-        contentWidth as Lang.Number,
         centerX as Lang.Number,
         centerY as Lang.Number,
         valueFont as Graphics.FontType,
         frameColor as Graphics.ColorType
     ) as Void {
         var doneText = doneValue.toString();
-        var leftText = leftValue.toString();
+        var leftText = leftValue < 0 ? "-" : leftValue.toString();
         var hasSeparator = separatorText.length() > 0;
         if (!hasSeparator) {
             var pairDoneWidth = dc.getTextWidthInPixels(doneText, valueFont);
@@ -823,7 +722,13 @@ class PureLapsDataFieldView extends WatchUi.DataField {
             if (pairGap < 6) {
                 pairGap = 6;
             }
-            var pairWidth = pairDoneWidth + pairGap + pairFrameWidth;
+            var pairWidth = getIntervalGroupWidth(
+                dc,
+                doneText,
+                separatorText,
+                leftText,
+                valueFont
+            );
             var pairLeft = centerX - pairWidth / 2;
             var pairDoneCenterX = pairLeft + pairDoneWidth / 2;
             var pairLeftCenterX = pairLeft + pairDoneWidth + pairGap
@@ -856,7 +761,13 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         var leftWidth = dc.getTextWidthInPixels(leftText, valueFont);
         var frameWidth = leftWidth + BOX_EXTRA_SIZE;
         var gap = 6;
-        var totalWidth = doneWidth + gap + separatorWidth + gap + frameWidth;
+        var totalWidth = getIntervalGroupWidth(
+            dc,
+            doneText,
+            separatorText,
+            leftText,
+            valueFont
+        );
         var groupLeft = centerX - totalWidth / 2;
         var doneCenterX = groupLeft + doneWidth / 2;
         var separatorCenterX = groupLeft + doneWidth + gap + separatorWidth / 2;
@@ -904,7 +815,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         boxed as Lang.Boolean,
         frameColor as Graphics.ColorType
     ) as Void {
-        var text = value.toString();
+        var text = value < 0 ? "-" : value.toString();
         var padding = boxed ? BOX_PADDING : 0;
         var boxExtraSize = boxed ? BOX_EXTRA_SIZE : 0;
         var textWidth = dc.getTextWidthInPixels(text, font);
