@@ -24,7 +24,7 @@ class PureLapsConfig {
 
     function load() as Void {
         var value = Application.Properties.getValue("DefaultTag");
-        if (value instanceof Lang.String) {
+        if (value instanceof Lang.String && (value as Lang.String) != "") {
             defaultTag = value as Lang.String;
         }
 
@@ -179,6 +179,7 @@ class PureLapsConfig {
 
 class PureLapsDataFieldApp extends Application.AppBase {
     hidden var config as PureLapsConfig;
+    hidden var viewRef as Lang.WeakReference? = null;
 
     function initialize() {
         AppBase.initialize();
@@ -195,11 +196,21 @@ class PureLapsDataFieldApp extends Application.AppBase {
 
     function onSettingsChanged() as Void {
         config.load();
+        if (viewRef != null
+                && (viewRef as Lang.WeakReference).stillAlive()) {
+            var targetView = (viewRef as Lang.WeakReference).get()
+                as PureLapsDataFieldView?;
+            if (targetView != null) {
+                (targetView as PureLapsDataFieldView).invalidateLayout();
+            }
+        }
     }
 
     // Return the initial view of your application here
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        return [ new PureLapsDataFieldView() ];
+        var initialView = new PureLapsDataFieldView();
+        viewRef = initialView.weak();
+        return [ initialView ];
     }
 
     function getConfig() as PureLapsConfig {

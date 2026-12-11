@@ -26,6 +26,9 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     hidden var workoutStepLapsLeft as Lang.Number = 0;
     hidden var isMultiStepWorkout as Lang.Boolean = false;
     hidden var workoutStepInitialized as Lang.Boolean = false;
+    hidden var layoutState as Lang.Dictionary<Lang.Symbol, Lang.Object>? = null;
+    hidden var layoutDirty as Lang.Boolean = true;
+    hidden var wasDemoMode as Lang.Boolean = false;
 
     function initialize() {
         DataField.initialize();
@@ -34,12 +37,16 @@ class PureLapsDataFieldView extends WatchUi.DataField {
     function compute(info as Activity.Info) as Void {
         var config = getApp().getConfig();
         if (config.getDemoMode()) {
+            wasDemoMode = true;
             var demoStep = (System.getTimer() / 4000) % 5;
             lapCounter = 14 + demoStep;
             workoutStepLapCounter = 3 + demoStep;
             workoutStepLapsLeft = 5 - demoStep;
             isMultiStepWorkout = true;
             return;
+        } else if (wasDemoMode) {
+            wasDemoMode = false;
+            resetState();
         }
 
         var currentLocation = info.currentLocation;
@@ -331,16 +338,37 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         workoutStepInitialized = false;
     }
 
+    function onLayout(dc as Graphics.Dc) as Void {
+        layoutState = PureLapsRenderer.computeLayout(
+            dc,
+            getObscurityFlags(),
+            getApp().getConfig()
+        );
+        layoutDirty = false;
+    }
+
+    function invalidateLayout() as Void {
+        layoutDirty = true;
+    }
+
     function onUpdate(dc as Graphics.Dc) as Void {
+        if (layoutState == null || layoutDirty) {
+            layoutState = PureLapsRenderer.computeLayout(
+                dc,
+                getObscurityFlags(),
+                getApp().getConfig()
+            );
+            layoutDirty = false;
+        }
         PureLapsRenderer.render(
             dc,
             getBackgroundColor(),
-            getObscurityFlags(),
             getApp().getConfig(),
             lapCounter,
             workoutStepLapCounter,
             workoutStepLapsLeft,
-            isMultiStepWorkout
+            isMultiStepWorkout,
+            layoutState as Lang.Dictionary<Lang.Symbol, Lang.Object>
         );
     }
 
