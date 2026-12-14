@@ -219,7 +219,7 @@ class PureLapsDataFieldView extends WatchUi.DataField {
         if (rawLaps <= 0.0) {
             workoutStepLapsLeft = 0.0;
         } else if (rawLaps < 1.0) {
-            workoutStepLapsLeft = Math.ceil(rawLaps * 10.0).toFloat() / 10.0;
+            workoutStepLapsLeft = Math.round(rawLaps * 10.0).toFloat() / 10.0;
         } else {
             var roundedCeil = Math.ceil(rawLaps).toFloat();
             if (workoutStepDurationDistance > 0.0) {
